@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>DMG PG Sales Admin</title>
+
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #152033;
+      --muted: #697386;
+      --border: #d9e1ec;
+      --blue: #1677ff;
+      --blue-dark: #0f5dcc;
+      --green: #20a657;
+      --red: #e03131;
+      --orange: #f59f00;
+      --shadow: 0 12px 34px rgba(15, 35, 70, .10);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    button, input, select { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    .zalo-block {
+      min-height: 100vh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: #f3f6fb;
+    }
+
+    .zalo-block.show {
+      display: flex;
+    }
+
+    .zalo-card {
+      width: 460px;
+      max-width: 100%;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+      text-align: center;
+    }
+
+    .zalo-card .icon {
+      font-size: 44px;
+      margin-bottom: 12px;
+    }
+
+    .zalo-card h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+    }
+
+    .zalo-card p {
+      margin: 8px 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .zalo-card .link-box {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      word-break: break-all;
+      font-size: 13px;
+    }
+
+    .page { min-height: 100vh; }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      background:
+        radial-gradient(circle at top left, rgba(22, 119, 255, .16), transparent 35%),
+        radial-gradient(circle at bottom right, rgba(32, 166, 87, .12), transparent 34%),
+        var(--bg);
+    }
+
+    .login-card {
+      width: 420px;
+      max-width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 30px;
+    }
+
+    .logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--blue), #19c37d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin: 14px 0 7px;
+    }
+
+    input, select {
+      width: 100%;
+      height: 42px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(22, 119, 255, .12);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      height: 40px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--blue);
+      cursor: pointer;
+      transition: .15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--blue-dark); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+    .btn.full {
+      width: 100%;
+      height: 44px;
+      margin-top: 22px;
+      font-size: 15px;
+    }
+
+    .btn.green { background: var(--green); }
+    .btn.red { background: var(--red); }
+    .btn.orange { background: var(--orange); color: #111827; }
+
+    .btn.gray {
+      color: var(--text);
+      background: #eef2f7;
+    }
+
+    .btn.gray:hover { background: #e2e8f0; }
+
+    .btn.small {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .msg {
+      margin-top: 14px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      display: none;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .msg.ok {
+      display: block;
+      background: #e9f8ef;
+      color: #116b35;
+      border: 1px solid #c7eed7;
+    }
+
+    .msg.err {
+      display: block;
+      background: #fff0f0;
+      color: #b42318;
+      border: 1px solid #ffd2d2;
+    }
+
+    .topbar {
+      height: 64px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue), #19c37d);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .top-user {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 24px 18px 40px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 22px rgba(15, 35, 70, .06);
+      padding: 16px;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .stat .value {
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      overflow-x: auto;
+    }
+
+    .tab {
+      padding: 16px 18px;
+      border: 0;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--blue);
+      background: #fff;
+      border-bottom-color: var(--blue);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .search {
+      width: 320px;
+      max-width: 100%;
+    }
+
+    .date-filter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .date-filter label {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .date-filter input,
+    .date-filter select {
+      width: 150px;
+      height: 36px;
+      font-size: 14px;
+      border-radius: 9px;
+    }
+
+    .date-filter select {
+      width: 230px;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow: auto;
+    }
+
+    table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      text-align: left;
+      padding: 10px 10px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #edf2f7;
+      vertical-align: middle;
+      font-size: 14px;
+      max-width: 300px;
+    }
+
+    tr:hover td { background: #fafcff; }
+
+    .num-display {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .truncate {
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+
+    .tbl-nhanvien th:nth-child(1), .tbl-nhanvien td:nth-child(1) { min-width: 86px; }
+    .tbl-nhanvien th:nth-child(2), .tbl-nhanvien td:nth-child(2) { min-width: 105px; }
+    .tbl-nhanvien th:nth-child(3), .tbl-nhanvien td:nth-child(3) { min-width: 88px; }
+    .tbl-nhanvien th:nth-child(4), .tbl-nhanvien td:nth-child(4) { min-width: 135px; }
+    .tbl-nhanvien th:nth-child(5), .tbl-nhanvien td:nth-child(5) { min-width: 82px; }
+    .tbl-nhanvien th:nth-child(6), .tbl-nhanvien td:nth-child(6) { min-width: 92px; }
+    .tbl-nhanvien th:nth-child(7), .tbl-nhanvien td:nth-child(7) { min-width: 98px; }
+    .tbl-nhanvien th:nth-child(8), .tbl-nhanvien td:nth-child(8) { min-width: 105px; text-align: right; }
+    .tbl-nhanvien th:nth-child(9), .tbl-nhanvien td:nth-child(9),
+    .tbl-nhanvien th:nth-child(10), .tbl-nhanvien td:nth-child(10),
+    .tbl-nhanvien th:nth-child(11), .tbl-nhanvien td:nth-child(11) { min-width: 138px; max-width: 155px; }
+    .tbl-nhanvien th:nth-child(12), .tbl-nhanvien td:nth-child(12) { min-width: 108px; text-align: right; }
+    .tbl-nhanvien th:nth-child(13), .tbl-nhanvien td:nth-child(13) { min-width: 105px; }
+
+    .tbl-cuahang th:nth-child(1), .tbl-cuahang td:nth-child(1) { min-width: 90px; }
+    .tbl-cuahang th:nth-child(2), .tbl-cuahang td:nth-child(2) { min-width: 220px; }
+    .tbl-cuahang th:nth-child(3), .tbl-cuahang td:nth-child(3),
+    .tbl-cuahang th:nth-child(4), .tbl-cuahang td:nth-child(4) { min-width: 90px; }
+    .tbl-cuahang th:nth-child(5), .tbl-cuahang td:nth-child(5) { min-width: 115px; text-align: right; }
+    .tbl-cuahang th:nth-child(6), .tbl-cuahang td:nth-child(6) { min-width: 110px; }
+
+    .table-wrap {
+      scrollbar-gutter: stable;
+    }
+
+    .empty {
+      padding: 30px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 50;
+    }
+
+    .modal {
+      width: 820px;
+      max-width: 100%;
+      max-height: 90vh;
+      overflow: auto;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 22px 70px rgba(0, 0, 0, .25);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .modal-body { padding: 22px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px 18px;
+    }
+
+    .form-grid .span-2 { grid-column: span 2; }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 18px 22px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .loading {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: #111827;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      box-shadow: var(--shadow);
+      z-index: 100;
+      display: none;
+    }
+
+    .loading.show { display: block; }
+
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: 1fr; }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar-left {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .search { width: 100%; }
+
+      .date-filter {
+        align-items: stretch;
+      }
+
+      .date-filter input,
+      .date-filter select {
+        width: 100%;
+      }
+
+      .form-grid { grid-template-columns: 1fr; }
+
+      .form-grid .span-2 { grid-column: span 1; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="zaloBlock" class="zalo-block">
+    <div class="zalo-card">
+      <div class="icon">⚠️</div>
+      <h2>Vui lòng mở bằng Chrome hoặc Safari</h2>
+      <p>Ứng dụng không hỗ trợ mở trực tiếp trong Zalo vì có thể lỗi đăng nhập, tải ảnh, định vị hoặc lưu dữ liệu.</p>
+      <p>Bạn hãy bấm nút <b>⋯</b> hoặc <b>mở bằng trình duyệt</b> trong Zalo, sau đó chọn Chrome/Safari.</p>
+      <div class="link-box" id="currentUrlBox"></div>
+    </div>
+  </div>
+
+  <div id="loginPage" class="page login-wrap">
+    <div class="login-card">
+      <div class="logo">A</div>
+      <h1>DMG PG Sales Admin</h1>
+      <p class="subtitle">
+        Trang quản trị riêng cho máy tính. Đăng nhập bằng tài khoản trong sheet <b>AcountAdmin</b>, quyền <b>Admin</b>.
+      </p>
+
+      <label>Tên đăng nhập</label>
+      <input id="loginUser" autocomplete="username" placeholder="Ví dụ: ad.Manh">
+
+      <label>Mật khẩu</label>
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu">
+
+      <button id="btnLogin" class="btn full" onclick="login()">Đăng nhập Admin</button>
+
+      <div id="loginMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="adminPage" class="page hidden">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">A</div>
+        <div>DMG PG Sales Admin</div>
+      </div>
+
+      <div class="top-user">
+        <span id="adminName"></span>
+        <button class="btn gray small" onclick="logout()">Đăng xuất</button>
+      </div>
+    </div>
+
+    <main class="container">
+      <section class="stats">
+        <div class="stat">
+          <div class="label">Nhân viên</div>
+          <div id="statNhanVien" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Cửa hàng</div>
+          <div id="statCuaHang" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Sản phẩm</div>
+          <div id="statSanPham" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Chấm công</div>
+          <div id="statChamCong" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Tồn kho</div>
+          <div id="statTonKhoNgay" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Bán hàng</div>
+          <div id="statBanHang" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Đơn hôm nay</div>
+          <div id="statDonHangHomNay" class="value">0</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="tabs">
+          <button id="tabNhanVien" class="tab active" onclick="switchTable('NhanVien')">Nhân viên</button>
+          <button id="tabCuaHang" class="tab" onclick="switchTable('CuaHang')">Cửa hàng</button>
+          <button id="tabSanPham" class="tab" onclick="switchTable('SanPham')">Sản phẩm</button>
+          <button id="tabChamCong" class="tab" onclick="switchTable('ChamCong')">Chấm công</button>
+          <button id="tabTonKhoNgay" class="tab" onclick="switchTable('TonKhoNgay')">Tồn kho ngày</button>
+          <button id="tabTonKhoNgaySale" class="tab" onclick="switchTable('TonKhoNgaySale')">Tồn kho ngày Sale</button>
+          <button id="tabBanHang" class="tab" onclick="switchTable('BanHang')">Bán hàng</button>
+          <button id="tabDonHangHomNay" class="tab" onclick="switchTable('DonHangHomNay')">Đơn hàng hôm nay</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input id="searchInput" class="search" placeholder="Tìm kiếm..." oninput="renderCurrentTable()">
+
+            <div id="dateFilter" class="date-filter hidden">
+              <label>Từ ngày</label>
+              <input id="fromDate" type="date">
+              <label>Đến ngày</label>
+              <input id="toDate" type="date">
+              <label>Nhân viên</label>
+              <select id="employeeFilter" onchange="applyEmployeeFilterLocal()"></select>
+              <button class="btn small" onclick="applyDateFilter()">Lọc</button>
+              <button class="btn gray small" onclick="resetDateFilter()">45 ngày gần nhất</button>
+            </div>
+
+            <span id="tableNote" class="note"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="btnExportExcel" class="btn green small hidden" onclick="exportCurrentTableExcel()">⬇ Tải Excel</button>
+            <button id="btnAdd" class="btn green" onclick="openAddModal()">+ Thêm mới</button>
+          </div>
+        </div>
+
+        <div id="tableContainer" class="table-wrap"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title">Thêm mới</div>
+        <button class="btn gray small" onclick="closeModal()">Đóng</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="formGrid" class="form-grid"></div>
+        <div id="modalMsg" class="msg"></div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn gray" onclick="closeModal()">Hủy</button>
+        <button id="btnSave" class="btn" onclick="saveModal()">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading">Đang xử lý...</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const TOKEN_KEY = 'DMG_ADMIN_TOKEN_V1';
+
+    function isZaloBrowser() {
+      const ua = navigator.userAgent || '';
+      return /zalo|fbav|fban|messenger/i.test(ua);
+    }
+
+    function blockIfZaloBrowser() {
+      if (!isZaloBrowser()) return false;
+
+      const zaloBlock = document.getElementById('zaloBlock');
+      const loginPage = document.getElementById('loginPage');
+      const adminPage = document.getElementById('adminPage');
+      const currentUrlBox = document.getElementById('currentUrlBox');
+
+      if (currentUrlBox) {
+        currentUrlBox.textContent = window.location.href;
+      }
+
+      if (zaloBlock) zaloBlock.classList.add('show');
+      if (loginPage) loginPage.classList.add('hidden');
+      if (adminPage) adminPage.classList.add('hidden');
+
+      return true;
+    }
+
+    let token = localStorage.getItem(TOKEN_KEY) || '';
+    let admin = null;
+    let appData = null;
+    let currentTable = 'NhanVien';
+    let modalMode = 'add';
+    let modalRowNumber = null;
+
+    const tableOrder = ['NhanVien', 'CuaHang', 'SanPham', 'ChamCong', 'TonKhoNgay', 'TonKhoNgaySale', 'BanHang', 'DonHangHomNay'];
+    const logTables = ['ChamCong', 'TonKhoNgay', 'TonKhoNgaySale', 'BanHang', 'DonHangHomNay'];
+
+    let defaultFilters = {};
+    let activeFilters = {};
+    let employeeOptions = [];
+    let visibleTableRows = [];
+
+    const tableLabels = {
+      NhanVien: 'Nhân viên',
+      CuaHang: 'Cửa hàng',
+      SanPham: 'Sản phẩm',
+      ChamCong: 'Chấm công',
+      TonKhoNgay: 'Tồn kho ngày',
+      TonKhoNgaySale: 'Tồn kho ngày Sale',
+      BanHang: 'Bán hàng',
+      DonHangHomNay: 'Đơn hàng hôm nay'
+    };
+
+    const fieldLabels = {
+      MaNV: 'Mã nhân viên',
+      TenTK: 'Tên đăng nhập',
+      MatKhau: 'Mật khẩu',
+      TenNV: 'Tên nhân viên',
+      TrangThai: 'Trạng thái',
+      ThoiGianCheckin: 'Giờ checkin',
+      ThoiGianCheckout: 'Giờ checkout',
+      TienTheoGio: 'Tiền theo giờ',
+      TenCH: 'Cửa hàng chính',
+      TenCH_1: 'Cửa hàng phụ 1',
+      TenCH_2: 'Cửa hàng phụ 2',
+      TargetPG: 'Target PG',
+      managerID: 'Quản lý',
+      tenQuanLy: 'Tên quản lý',
+      TargetCH: 'Target cửa hàng',
+      MaCH: 'Mã cửa hàng',
+      Lat: 'Lat',
+      Long: 'Long',
+      MaSP: 'Mã sản phẩm',
+      TenSP: 'Tên sản phẩm',
+      TienHH: 'Tiền hoa hồng',
+      ThoiGian: 'Thời gian',
+      LoaiChamCong: 'Loại chấm công',
+      GoogleMap: 'Google Map',
+      Anh: 'Ảnh',
+      hanSuDung: 'Hạn sử dụng',
+      SoLuong: 'Số lượng',
+      TienBan: 'Tiền bán',
+      ThanhTien: 'Thành tiền'
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (blockIfZaloBrowser()) return;
+
+      document.getElementById('loginPass').addEventListener('keydown', e => {
+        if (e.key === 'Enter') login();
+      });
+
+      if (token) {
+        loadDataWithToken();
+      }
+    });
+
+    function login() {
+      const tenTK = val('loginUser');
+      const matKhau = val('loginPass');
+
+      setLoginMsg('');
+      setLoading(true);
+      lock('btnLogin', true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          lock('btnLogin', false);
+
+          token = res.token;
+          admin = res.admin;
+          defaultFilters = res.defaultFilters || {};
+          employeeOptions = res.employeeOptions || [];
+          activeFilters = clone(defaultFilters);
+          appData = res.data;
+
+          if (appData.employeeOptions) employeeOptions = appData.employeeOptions;
+          if (appData.activeFilters) activeFilters = appData.activeFilters;
+
+          localStorage.setItem(TOKEN_KEY, token);
+
+          showAdmin();
+          renderAll();
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          lock('btnLogin', false);
+          setLoginMsg(err.message || err, true);
+        })
+        .adminLogin(tenTK, matKhau);
+    }
+
+    function loadDataWithToken() {
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          appData = res;
+          activeFilters = res.activeFilters || {};
+          defaultFilters = clone(activeFilters);
+          employeeOptions = res.employeeOptions || [];
+          admin = { TenTK: 'Admin', Role: 'Admin' };
+          showAdmin();
+          renderAll();
+        })
+        .withFailureHandler(() => {
+          setLoading(false);
+          localStorage.removeItem(TOKEN_KEY);
+          token = '';
+          showLogin();
+        })
+        .getAdminData(token, null);
+    }
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      token = '';
+      admin = null;
+      appData = null;
+      showLogin();
+    }
+
+    function showAdmin() {
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('adminPage').classList.remove('hidden');
+      document.getElementById('adminName').textContent = admin ? (admin.TenTK + ' · Admin') : 'Admin';
+    }
+
+    function showLogin() {
+      document.getElementById('adminPage').classList.add('hidden');
+      document.getElementById('loginPage').classList.remove('hidden');
+    }
+
+    function renderAll() {
+      renderStats(appData.stats);
+      renderCurrentTable();
+    }
+
+    function renderStats(stats) {
+      stats = stats || {};
+      document.getElementById('statNhanVien').textContent = stats.nhanVien || 0;
+      document.getElementById('statCuaHang').textContent = stats.cuaHang || 0;
+      document.getElementById('statSanPham').textContent = stats.sanPham || 0;
+      document.getElementById('statChamCong').textContent = stats.chamCong || 0;
+      document.getElementById('statTonKhoNgay').textContent = stats.tonKhoNgay || 0;
+      document.getElementById('statBanHang').textContent = stats.banHang || 0;
+      const donHomNayRows = appData && appData.tables && appData.tables.DonHangHomNay ? (appData.tables.DonHangHomNay.rows || []).length : 0;
+      document.getElementById('statDonHangHomNay').textContent = donHomNayRows;
+    }
+
+    function switchTable(name) {
+      currentTable = name;
+
+      tableOrder.forEach(t => {
+        document.getElementById('tab' + t).classList.toggle('active', t === name);
+      });
+
+      document.getElementById('searchInput').value = '';
+      renderCurrentTable();
+    }
+
+    function renderCurrentTable() {
+      const table = appData.tables[currentTable];
+      const q = val('searchInput').toLowerCase();
+
+      let rows = table.rows || [];
+
+      if (logTables.includes(currentTable)) {
+        const selectedMaNV = activeFilters[currentTable] && activeFilters[currentTable].maNV
+          ? String(activeFilters[currentTable].maNV).trim().toUpperCase()
+          : '';
+
+        if (selectedMaNV) {
+          rows = rows.filter(row => String((currentTable === 'TonKhoNgaySale' ? row.managerID : row.MaNV) || '').trim().toUpperCase() === selectedMaNV);
+        }
+      }
+
+      if (q) {
+        rows = rows.filter(row => {
+          return table.headers.some(h => String(row[h] || '').toLowerCase().includes(q));
+        });
+      }
+
+      visibleTableRows = rows.slice();
+
+      const tableClass = currentTable === 'NhanVien'
+        ? 'tbl-nhanvien'
+        : (currentTable === 'CuaHang' ? 'tbl-cuahang' : '');
+
+      const html = `
+        <table class="${tableClass}">
+          <thead>
+            <tr>
+              ${table.headers.map(h => `<th>${esc(fieldLabels[h] || h)}</th>`).join('')}
+              <th style="text-align:right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(row => `
+              <tr>
+                ${table.headers.map(h => `<td>${formatCellDisplay(h, row[h])}</td>`).join('')}
+                <td>
+                  <div class="actions">
+                    ${table.allowEdit ? `<button class="btn gray small" onclick="openEditModal(${row.__rowNumber})">Sửa</button>` : ''}
+                    ${table.allowDelete ? `<button class="btn red small" onclick="deleteRow(${row.__rowNumber})">Xóa</button>` : ''}
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('tableContainer').innerHTML = rows.length ? html : '<div class="empty">Không có dữ liệu phù hợp.</div>';
+
+      const btnAdd = document.getElementById('btnAdd');
+      btnAdd.textContent = '+ Thêm ' + tableLabels[currentTable];
+      btnAdd.classList.toggle('hidden', !table.allowAdd);
+      document.getElementById('btnExportExcel').classList.toggle('hidden', !logTables.includes(currentTable));
+
+      const isLog = logTables.includes(currentTable);
+      document.getElementById('dateFilter').classList.toggle('hidden', !isLog);
+
+      if (isLog) {
+        const filter = activeFilters[currentTable] || table.filter || {};
+        document.getElementById('fromDate').value = filter.fromDate || '';
+        document.getElementById('toDate').value = filter.toDate || '';
+        document.getElementById('fromDate').disabled = currentTable === 'DonHangHomNay';
+        document.getElementById('toDate').disabled = currentTable === 'DonHangHomNay';
+        renderEmployeeFilter(filter.maNV || '');
+
+        const totalRows = rows.length;
+        document.getElementById('tableNote').textContent =
+          currentTable === 'DonHangHomNay'
+            ? 'Đang xem ' + totalRows + ' đơn hàng hôm nay. Chọn nhân viên sẽ lọc ngay trên dữ liệu đã tải, không gọi lại server.'
+            : 'Đang xem ' + totalRows + ' dòng theo ngày/nhân viên đã lọc. Tab này chỉ cho sửa/xóa, không thêm mới.';
+      } else {
+        document.getElementById('fromDate').disabled = false;
+        document.getElementById('toDate').disabled = false;
+        document.getElementById('tableNote').textContent = '';
+      }
+    }
+
+    function exportCurrentTableExcel() {
+      if (!logTables.includes(currentTable)) return;
+      if (typeof XLSX === 'undefined') {
+        alert('Không tải được thư viện Excel. Vui lòng kiểm tra kết nối mạng rồi tải lại trang.');
+        return;
+      }
+      const table = appData && appData.tables && appData.tables[currentTable];
+      const rows = visibleTableRows || [];
+      if (!table || !rows.length) {
+        alert('Không có dữ liệu đang hiển thị để xuất Excel.');
+        return;
+      }
+
+      const headers = table.headers || [];
+      const filter = activeFilters[currentTable] || table.filter || {};
+      const aoa = [
+        [tableLabels[currentTable].toUpperCase() + ' - DMG PG SALES ADMIN'],
+        ['Từ ngày', filter.fromDate || '', 'Đến ngày', filter.toDate || ''],
+        ['Mã nhân viên', filter.maNV || 'Tất cả', 'Tìm kiếm', val('searchInput') || 'Không'],
+        ['Số dòng xuất', rows.length],
+        [],
+        headers.map(h => fieldLabels[h] || h)
+      ];
+      const numericFields = new Set(table.numberFields || []);
+      rows.forEach(row => {
+        aoa.push(headers.map(h => {
+          const value = row[h];
+          if (value === null || value === undefined || value === '') return '';
+          if (numericFields.has(h) && Number.isFinite(Number(value))) return Number(value);
+          return String(value);
+        }));
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = headers.map(h => ({wch: (h === 'Anh' || h === 'GoogleMap') ? 55 : (h === 'ThoiGian' ? 22 : 20)}));
+      ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:5,c:0},e:{r:aoa.length-1,c:headers.length-1}})};
+      rows.forEach((row, i) => {
+        headers.forEach((h, j) => {
+          if (!['Anh', 'GoogleMap'].includes(h)) return;
+          const url = String(row[h] || '');
+          if (!/^https?:\/\//i.test(url)) return;
+          const address = XLSX.utils.encode_cell({r:i+6,c:j});
+          if (ws[address]) ws[address].l = {Target:url, Tooltip:'Mở liên kết'};
+        });
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Du lieu');
+      const safeName = currentTable + '_' + (filter.fromDate || 'all') + '_' + (filter.toDate || 'all');
+      XLSX.writeFile(wb, safeName + '.xlsx');
+    }
+
+    function applyDateFilter() {
+      if (!logTables.includes(currentTable)) return;
+
+      let fromDate = val('fromDate');
+      let toDate = val('toDate');
+
+      if (currentTable === 'DonHangHomNay') {
+        const today = new Date().toISOString().slice(0, 10);
+        fromDate = today;
+        toDate = today;
+      }
+
+      if (!fromDate || !toDate) {
+        alert('Vui lòng chọn đủ Từ ngày và Đến ngày.');
+        return;
+      }
+
+      if (fromDate > toDate) {
+        alert('Từ ngày không được lớn hơn Đến ngày.');
+        return;
+      }
+
+      const maNV = val('employeeFilter');
+      const filter = { fromDate, toDate, maNV };
+      activeFilters[currentTable] = filter;
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          appData.tables[currentTable] = res.table;
+          appData.stats = res.stats;
+          renderAll();
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          alert(err.message || err);
+        })
+        .filterLogTable(token, currentTable, filter);
+    }
+
+    function resetDateFilter() {
+      if (!logTables.includes(currentTable)) return;
+
+      const filter = defaultFilters[currentTable] || activeFilters[currentTable] || {};
+      activeFilters[currentTable] = clone(filter);
+
+      document.getElementById('fromDate').value = filter.fromDate || '';
+      document.getElementById('toDate').value = filter.toDate || '';
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          appData.tables[currentTable] = res.table;
+          appData.stats = res.stats;
+          renderAll();
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          alert(err.message || err);
+        })
+        .filterLogTable(token, currentTable, filter);
+    }
+
+
+    function renderEmployeeFilter(selectedMaNV) {
+      const select = document.getElementById('employeeFilter');
+      if (!select) return;
+
+      const current = String(selectedMaNV || '').trim().toUpperCase();
+      let options = employeeOptions || [];
+
+      if (['DonHangHomNay', 'TonKhoNgaySale'].includes(currentTable) && appData && appData.tables && appData.tables[currentTable]) {
+        const map = {};
+        (appData.tables[currentTable].rows || []).forEach(row => {
+          const maNV = String((currentTable === 'TonKhoNgaySale' ? row.managerID : row.MaNV) || '').trim().toUpperCase();
+          const tenNV = String((currentTable === 'TonKhoNgaySale' ? row.tenQuanLy : row.TenNV) || '').trim();
+          if (!maNV) return;
+          map[maNV] = { MaNV: maNV, TenNV: tenNV, label: maNV + (tenNV ? ' - ' + tenNV : '') };
+        });
+        options = Object.keys(map).map(k => map[k]).sort((a, b) => String(a.TenNV || '').localeCompare(String(b.TenNV || ''), 'vi'));
+      }
+
+      select.innerHTML = `
+        <option value="">${currentTable === 'TonKhoNgaySale' ? 'Tất cả quản lý' : 'Tất cả nhân viên'}</option>
+        ${options.map(emp => `
+          <option value="${escAttr(emp.MaNV)}" ${String(emp.MaNV).toUpperCase() === current ? 'selected' : ''}>
+            ${esc(emp.label || (emp.MaNV + ' - ' + emp.TenNV))}
+          </option>
+        `).join('')}
+      `;
+    }
+
+    function applyEmployeeFilterLocal() {
+      if (!logTables.includes(currentTable)) return;
+
+      const maNV = val('employeeFilter');
+      if (!activeFilters[currentTable]) activeFilters[currentTable] = {};
+      activeFilters[currentTable].maNV = maNV;
+
+      // Chỉ render lại dữ liệu đã tải sẵn trên trình duyệt, không gọi google.script.run,
+      // nên không tốn quota Apps Script/Google Sheet.
+      renderCurrentTable();
+    }
+
+    function formatCellDisplay(field, value) {
+      const moneyFields = ['TargetPG', 'TargetCH', 'TienTheoGio', 'TienHH', 'TienBan', 'ThanhTien'];
+      const v = String(value ?? '');
+
+      if ((field === 'Anh' || field === 'GoogleMap') && v) {
+        return `<a href="${escAttr(v)}" target="_blank" class="truncate">${field === 'Anh' ? 'Mở ảnh' : 'Mở bản đồ'}</a>`;
+      }
+
+      if (field === 'hanSuDung' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return esc(v.split('-').reverse().join('/'));
+
+      if (moneyFields.includes(field) && v !== '') {
+        return `<span class="num-display">${formatNumberVN(v)}</span>`;
+      }
+
+      if (v.length > 80) {
+        return `<span class="truncate" title="${escAttr(v)}">${esc(v)}</span>`;
+      }
+
+      return esc(v);
+    }
+
+    function openAddModal() {
+      const table = appData.tables[currentTable];
+      if (!table.allowAdd) {
+        alert('Tab này chỉ cho sửa/xóa, không thêm mới.');
+        return;
+      }
+
+      modalMode = 'add';
+      modalRowNumber = null;
+
+      document.getElementById('modalTitle').textContent = 'Thêm ' + tableLabels[currentTable];
+      buildForm(table, {});
+      setModalMsg('');
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function openEditModal(rowNumber) {
+      const table = appData.tables[currentTable];
+      const row = table.rows.find(r => Number(r.__rowNumber) === Number(rowNumber));
+      if (!row) return alert('Không tìm thấy dòng cần sửa.');
+
+      modalMode = 'edit';
+      modalRowNumber = rowNumber;
+
+      document.getElementById('modalTitle').textContent = 'Sửa ' + tableLabels[currentTable];
+      buildForm(table, row);
+      setModalMsg('');
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function buildForm(table, row) {
+      const form = document.getElementById('formGrid');
+
+      form.innerHTML = table.headers.map(h => {
+        const required = table.required.includes(h);
+        const label = fieldLabels[h] || h;
+        const value = row[h] || '';
+        const selectOptions = table.selectFields && table.selectFields[h];
+
+        if (selectOptions) {
+          return `
+            <div>
+              <label>${esc(label)} ${required ? '<span style="color:#e03131">*</span>' : ''}</label>
+              <select id="field_${escAttr(h)}">
+                <option value="">${required ? '-- Chọn --' : '-- Không chọn --'}</option>
+                ${selectOptions.map(opt => `
+                  <option value="${escAttr(opt)}" ${String(value) === String(opt) ? 'selected' : ''}>${esc(opt)}</option>
+                `).join('')}
+              </select>
+            </div>
+          `;
+        }
+
+        let type = 'text';
+        if ((table.numberFields || []).includes(h)) type = 'number';
+        if (h === 'MatKhau') type = 'text';
+        if (h === 'hanSuDung') type = 'date';
+
+        const hint = getHint(h);
+        const readonly = table.sheetName === 'BanHang' && h === 'ThanhTien' ? 'readonly' : '';
+
+        return `
+          <div class="${(h === 'Anh' || h === 'GoogleMap') ? 'span-2' : ''}">
+            <label>${esc(label)} ${required ? '<span style="color:#e03131">*</span>' : ''}</label>
+            <input id="field_${escAttr(h)}" type="${type}" value="${escAttr(value)}" ${type === 'number' ? 'step="any"' : ''} ${readonly}>
+            ${hint ? `<div class="hint">${hint}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      setupAutoCalcThanhTien(table);
+    }
+
+    function setupAutoCalcThanhTien(table) {
+      if (!table || table.sheetName !== 'BanHang') return;
+
+      const qtyInput = document.getElementById('field_SoLuong');
+      const priceInput = document.getElementById('field_TienBan');
+      const amountInput = document.getElementById('field_ThanhTien');
+
+      if (!qtyInput || !priceInput || !amountInput) return;
+
+      function calc() {
+        const qty = Number(qtyInput.value || 0);
+        const price = Number(priceInput.value || 0);
+
+        if (!isFinite(qty) || !isFinite(price)) {
+          amountInput.value = '';
+          return;
+        }
+
+        amountInput.value = qty * price;
+      }
+
+      qtyInput.addEventListener('input', calc);
+      priceInput.addEventListener('input', calc);
+      calc();
+    }
+
+    function getHint(field) {
+      const hints = {
+        ThoiGianCheckin: 'Ví dụ: 08:00',
+        ThoiGianCheckout: 'Ví dụ: 17:00',
+        ThoiGian: 'Ví dụ: 2026-05-17 08:32:43',
+        Lat: 'Có thể để trống nếu chưa cần kiểm tra vị trí.',
+        Long: 'Có thể để trống nếu chưa cần kiểm tra vị trí.',
+        TenCH: 'Bắt buộc chọn. Danh sách lấy từ sheet CuaHang.',
+        TenCH_1: 'Không bắt buộc. Dùng khi nhân viên làm thêm cửa hàng thứ 2.',
+        TenCH_2: 'Không bắt buộc. Dùng khi nhân viên làm thêm cửa hàng thứ 3.',
+        TienBan: 'Giá bán dùng để chốt doanh thu khi PG nhập bán hàng. Khi sửa Số lượng/Tiền bán, Thành tiền sẽ tự tính lại.',
+        ThanhTien: 'Tự động tính = Số lượng × Tiền bán. Không cần nhập tay.',
+        TargetPG: 'Không bắt buộc. Nhập target doanh thu tháng của PG, ví dụ: 12000000. Bảng sẽ tự hiển thị 10.000.000.',
+        managerID: 'Không bắt buộc. Chọn tài khoản quản lý phụ trách PG/cửa hàng.',
+        TargetCH: 'Không bắt buộc. Nhập target doanh thu tháng của cửa hàng, ví dụ: 10000000. Bảng sẽ tự hiển thị 10.000.000.',
+        Anh: 'Link ảnh Google Drive.',
+        GoogleMap: 'Link bản đồ.'
+      };
+
+      return hints[field] || '';
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    function saveModal() {
+      const table = appData.tables[currentTable];
+      const row = {};
+
+      table.headers.forEach(h => {
+        row[h] = document.getElementById('field_' + h).value;
+      });
+
+      setModalMsg('');
+      setLoading(true);
+      lock('btnSave', true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          lock('btnSave', false);
+
+          appData.tables[currentTable] = res.table;
+          appData.stats = res.stats;
+
+          renderAll();
+          closeModal();
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          lock('btnSave', false);
+          setModalMsg(err.message || err, true);
+        })
+        .saveRecord(token, {
+          tableName: currentTable,
+          mode: modalMode,
+          rowNumber: modalRowNumber,
+          row: row,
+          filter: activeFilters[currentTable] || null
+        });
+    }
+
+    function deleteRow(rowNumber) {
+      const table = appData.tables[currentTable];
+      const row = table.rows.find(r => Number(r.__rowNumber) === Number(rowNumber));
+      if (!row) return alert('Không tìm thấy dòng cần xóa.');
+
+      let keyText = '';
+      if (table.key && row[table.key]) {
+        keyText = ` mã ${row[table.key]}`;
+      } else if (row.ThoiGian || row.TenNV || row.TenSP) {
+        keyText = ` dòng "${[row.ThoiGian, row.TenNV, row.TenSP].filter(Boolean).join(' - ')}"`;
+      }
+
+      if (!confirm('Bạn chắc chắn muốn xóa ' + tableLabels[currentTable] + keyText + '?')) {
+        return;
+      }
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+
+          appData.tables[currentTable] = res.table;
+          appData.stats = res.stats;
+
+          renderAll();
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          alert(err.message || err);
+        })
+        .deleteRecord(token, {
+          tableName: currentTable,
+          rowNumber: rowNumber,
+          filter: activeFilters[currentTable] || null
+        });
+    }
+
+    function val(id) {
+      return String(document.getElementById(id).value || '').trim();
+    }
+
+    function lock(id, disabled) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = disabled;
+    }
+
+    function setLoading(show) {
+      document.getElementById('loading').classList.toggle('show', !!show);
+    }
+
+    function setLoginMsg(msg, isErr) {
+      const el = document.getElementById('loginMsg');
+      el.className = 'msg';
+      if (!msg) {
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add(isErr ? 'err' : 'ok');
+    }
+
+    function setModalMsg(msg, isErr) {
+      const el = document.getElementById('modalMsg');
+      el.className = 'msg';
+      if (!msg) {
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add(isErr ? 'err' : 'ok');
+    }
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj || {}));
+    }
+
+    function formatNumberVN(value) {
+      const n = Number(value);
+
+      if (!Number.isFinite(n)) {
+        return esc(value);
+      }
+
+      // Loại bỏ sai số floating point kiểu:
+      // 89900.00000000001
+      const rounded = Math.round((n + Number.EPSILON) * 100) / 100;
+
+      return rounded.toLocaleString('vi-VN', {
+        maximumFractionDigits: 2
+      });
+    }
+
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escAttr(value) {
+      return esc(value);
+    }
+  </script>
+</body>
+</html>
