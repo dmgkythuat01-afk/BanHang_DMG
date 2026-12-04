@@ -749,6 +749,7 @@
     .pricing-table td { white-space: normal; min-width: 100px; }
     .pricing-modal .modal-foot { position: sticky; bottom: 0; z-index: 2; }
     @media (max-width: 600px) { .pricing-modal .modal-head { gap: 10px; } .pricing-modal .modal-title { font-size: 17px; } }
+    .pricing-group-info { margin-top: 12px; padding: 12px 14px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 9px; color: #27496d; font-size: 13px; max-height: 110px; overflow: auto; overflow-wrap: anywhere; }
   </style>
 </head>
 
@@ -846,7 +847,7 @@
           <div class="toolbar-left">
             <input id="searchInput" class="search" placeholder="Tìm kiếm..." oninput="renderCurrentTable()">
 
-            <div id="pricingToolbar" class="pricing-toolbar hidden"><select id="pricingStoreFilter" aria-label="Lọc cửa hàng" onchange="renderCustomerPricingTable()"><option value="">Tất cả cửa hàng</option></select><button class="btn gray small" onclick="loadCustomerPricing()">Tải lại</button></div>
+            <div id="pricingToolbar" class="pricing-toolbar hidden"><select id="pricingStoreFilter" aria-label="Lọc cửa hàng" onchange="renderCustomerPricingTable()"><option value="">Tất cả cửa hàng</option></select><button class="btn gray small" onclick="loadCustomerPricing()">Tải lại</button><button id="btnPricingGroup" class="btn" onclick="openPricingEditor('', 'group')">Nhập giá theo nhóm cửa hàng</button></div>
             <div id="dateFilter" class="date-filter hidden">
               <label>Từ ngày</label>
               <input id="fromDate" type="date">
@@ -894,8 +895,8 @@
     <div class="modal pricing-modal">
       <div class="modal-head"><div><div id="pricingTitle" class="modal-title">Giảm giá theo cửa hàng</div><div class="hint">Nhập nhiều sản phẩm, lưu trong một lần.</div></div><button class="btn gray small" onclick="closePricingEditor()">Đóng</button></div>
       <div class="modal-body">
-        <label for="pricingEditorStore">Cửa hàng (TenCH)</label><select id="pricingEditorStore" onchange="changePricingEditorStore()"></select>
-        <p class="hint">Sản phẩm mới mặc định 0%. Nhập 28,08 để giảm 28,08%; nhập 0 để không giảm giá. Ô trống được bỏ qua.</p>
+        <label id="pricingEditorLabel" for="pricingEditorStore">Cửa hàng (TenCH)</label><select id="pricingEditorStore" onchange="changePricingEditorStore()"></select>
+        <div id="pricingGroupInfo" class="pricing-group-info hidden"></div><p id="pricingEditorHint" class="hint">Sản phẩm mới mặc định 0%. Nhập 28,08 để giảm 28,08%; nhập 0 để không giảm giá. Ô trống được bỏ qua.</p>
         <div id="pricingMsg" class="msg" role="status"></div><div id="pricingProducts" class="pricing-products"></div>
       </div>
       <div class="modal-foot"><button class="btn gray" onclick="closePricingEditor()">Hủy</button><button id="btnSavePricing" class="btn" onclick="savePricingEditor()">Lưu tất cả</button></div>
@@ -911,6 +912,7 @@
     let pricingVisibleRows = [];
     let pricingEditorStore = '';
     let pricingEditorRevision = '';
+    let pricingEditorMode = 'store';
     let pricingDraftDirty = false;
     let pricingBusy = false;
 
@@ -963,21 +965,29 @@
       const row = pricingVisibleRows[index];
       if (row) openPricingEditor(row.TenCH);
     }
-    function openPricingEditor(store) {
-      if (!pricingData) { loadCustomerPricing(() => openPricingEditor(store)); return; }
+    function openPricingEditor(store, mode) {
+      if (!pricingData) { loadCustomerPricing(() => openPricingEditor(store, mode)); return; }
+      pricingEditorMode = mode === 'group' ? 'group' : 'store';
       pricingDraftDirty = false;
       pricingMessage('');
+      const byGroup = pricingEditorMode === 'group';
+      document.getElementById('pricingTitle').textContent = byGroup ? 'Nhập giá theo nhóm cửa hàng' : 'Giảm giá theo cửa hàng';
+      document.getElementById('pricingEditorLabel').textContent = byGroup ? 'Nhóm cửa hàng (nhomCH)' : 'Cửa hàng (TenCH)';
+      document.getElementById('pricingEditorHint').textContent = byGroup
+        ? 'Nhập mức giảm chung cho mọi cửa hàng trong nhóm. Mặc định 0%; ô trống được bỏ qua. Lưu nhóm sẽ ghi đè mức giảm đã chỉnh riêng của các sản phẩm được nhập.'
+        : 'Sản phẩm mới mặc định 0%. Nhập 28,08 để giảm 28,08%; nhập 0 để không giảm giá. Ô trống được bỏ qua.';
       const select = document.getElementById('pricingEditorStore');
-      const stores = Array.from(new Set(pricingData.stores.concat(pricingData.rows.map(r => r.TenCH))));
-      select.innerHTML = '<option value="">Chọn cửa hàng...</option>' + stores.map(s => '<option value="' + escAttr(s) + '">' + esc(s) + '</option>').join('');
-      select.value = store || val('pricingStoreFilter');
+      const choices = byGroup ? (pricingData.groups || []).map(g => g.name)
+        : Array.from(new Set(pricingData.stores.concat(pricingData.rows.map(r => r.TenCH))));
+      select.innerHTML = '<option value="">' + (byGroup ? 'Chọn nhóm cửa hàng...' : 'Chọn cửa hàng...') + '</option>' + choices.map(s => '<option value="' + escAttr(s) + '">' + esc(s) + '</option>').join('');
+      select.value = byGroup ? '' : (store || val('pricingStoreFilter'));
       pricingEditorStore = select.value;
       renderPricingEditorProducts();
       document.getElementById('pricingBackdrop').classList.remove('hidden');
     }
     function changePricingEditorStore() {
       const select = document.getElementById('pricingEditorStore');
-      if (pricingDraftDirty && !confirm('Bạn có dữ liệu chưa lưu. Đổi cửa hàng và bỏ các thay đổi này?')) {
+      if (pricingDraftDirty && !confirm('Bạn có dữ liệu chưa lưu. Đổi lựa chọn và bỏ các thay đổi này?')) {
         select.value = pricingEditorStore; return;
       }
       pricingEditorStore = select.value;
@@ -987,11 +997,23 @@
     }
     function renderPricingEditorProducts() {
       const host = document.getElementById('pricingProducts');
-      pricingEditorRevision = pricingData.revisions[pricingEditorStore];
-      document.getElementById('btnSavePricing').disabled = !pricingEditorStore || !pricingData.products.length;
-      if (!pricingEditorStore) { host.innerHTML = '<div class="empty">Chọn cửa hàng để hiện danh sách sản phẩm.</div>'; return; }
+      const byGroup = pricingEditorMode === 'group';
+      const group = byGroup && (pricingData.groups || []).find(g => g.name === pricingEditorStore);
+      pricingEditorRevision = byGroup ? (group ? group.revision : '') : pricingData.revisions[pricingEditorStore];
+      const ready = !!pricingEditorStore && (!byGroup || !!group) && pricingData.products.length > 0;
+      document.getElementById('btnSavePricing').disabled = !ready;
+      document.getElementById('btnSavePricing').textContent = byGroup ? 'Áp dụng cho nhóm' : 'Lưu tất cả';
+      const info = document.getElementById('pricingGroupInfo');
+      info.classList.toggle('hidden', !group);
+      info.textContent = group ? ('Áp dụng cho ' + group.stores.length + ' cửa hàng: ' + group.stores.join(' · ')) : '';
+      if (!pricingEditorStore) {
+        host.innerHTML = '<div class="empty">' + (byGroup && !(pricingData.groups || []).length
+          ? 'Chưa có nhóm cửa hàng. Điền cột nhomCH trong CuaHang, đóng bảng nhập rồi bấm Tải lại.'
+          : (byGroup ? 'Chọn nhóm để hiện danh sách sản phẩm.' : 'Chọn cửa hàng để hiện danh sách sản phẩm.')) + '</div>';
+        return;
+      }
       const products = pricingData.products.slice();
-      const configured = pricingData.rows.filter(r => r.TenCH === pricingEditorStore);
+      const configured = byGroup ? [] : pricingData.rows.filter(r => r.TenCH === pricingEditorStore);
       configured.forEach(r => { if (!products.some(p => p.MaSP === r.MaSP)) products.push({ MaSP: r.MaSP, TenSP: r.TenSP, missing: true }); });
       host.innerHTML = `<table class="pricing-editor-table"><thead><tr><th>Mã SP</th><th>Tên sản phẩm</th><th>Giảm giá (%)</th></tr></thead><tbody>${products.map((p, i) => {
         const old = configured.find(r => r.MaSP === p.MaSP);
@@ -1009,7 +1031,7 @@
       pricingBusy = busy;
       document.querySelectorAll('#pricingBackdrop button, #pricingEditorStore, #pricingBackdrop input:not([data-missing])')
         .forEach(el => { if (!el.classList.contains('pricing-rate') || pricingData.products.some(p => p.MaSP === el.dataset.code)) el.disabled = busy; });
-      document.getElementById('btnSavePricing').textContent = busy ? 'Đang lưu...' : 'Lưu tất cả';
+      document.getElementById('btnSavePricing').textContent = busy ? 'Đang lưu...' : (pricingEditorMode === 'group' ? 'Áp dụng cho nhóm' : 'Lưu tất cả');
     }
     function savePricingEditor() {
       if (pricingBusy || !pricingEditorStore) return;
@@ -1022,19 +1044,24 @@
         invalid.setAttribute('aria-invalid', 'true'); invalid.focus();
         pricingMessage('Giảm giá phải từ 0 đến 100%. Ví dụ: 28,08 nghĩa là 28,08%.', true); return;
       }
-      const payload = { TenCH: pricingEditorStore, revision: pricingEditorRevision,
+      const byGroup = pricingEditorMode === 'group';
+      const group = byGroup && (pricingData.groups || []).find(g => g.name === pricingEditorStore);
+      if (byGroup && (!group || !confirm('Áp dụng mức giảm này cho tất cả ' + group.stores.length + ' cửa hàng trong nhóm ' + group.name + '? Các mức giảm đã chỉnh riêng cho sản phẩm được nhập sẽ bị ghi đè.'))) return;
+      const payload = { TenCH: pricingEditorStore, nhomCH: byGroup ? pricingEditorStore : '', revision: pricingEditorRevision,
         items: inputs.map(el => ({ MaSP: el.dataset.code, percent: el.value })) };
       pricingMessage(''); setPricingBusy(true);
-      google.script.run.withSuccessHandler(data => {
+      const runner = google.script.run.withSuccessHandler(data => {
         pricingData = data; pricingDraftDirty = false; setPricingBusy(false);
         document.getElementById('pricingBackdrop').classList.add('hidden');
         if (currentTable === 'KhachHangVaGiaSanPham') {
           renderCustomerPricingTable();
-          document.getElementById('tableNote').textContent = 'Đã lưu giảm giá cho cửa hàng ' + payload.TenCH + '.';
+          document.getElementById('tableNote').textContent = byGroup ? ('Đã áp dụng giảm giá cho ' + group.stores.length + ' cửa hàng trong nhóm ' + payload.nhomCH + '.') : ('Đã lưu giảm giá cho cửa hàng ' + payload.TenCH + '.');
         }
       }).withFailureHandler(err => {
         setPricingBusy(false); pricingMessage(err.message || err, true);
-      }).saveCustomerPricingBatch(token, payload);
+      });
+      if (byGroup) runner.saveCustomerPricingGroupBatch(token, payload);
+      else runner.saveCustomerPricingBatch(token, payload);
     }
     function removeCustomerPricing(index) {
       const row = pricingVisibleRows[index];
