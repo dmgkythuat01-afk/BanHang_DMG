@@ -1899,6 +1899,28 @@
   <div id="loading" class="loading">Đang xử lý...</div>
 
   <script>
+    // Copy a selected integer amount as plain digits for spreadsheet paste.
+    // Display formatting, report data and Excel exports remain unchanged.
+    document.addEventListener('copy', event => {
+      if (!event.clipboardData ||
+          (event.target instanceof Element &&
+           event.target.closest('input, textarea, [contenteditable]'))) return;
+
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return;
+      const node = selection.anchorNode;
+      const element = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
+      const amount = element && element.closest('.num, .revenue-total, .kpi .value, .bar-value');
+      if (!amount || !amount.closest('#appPage') || !amount.contains(selection.focusNode)) return;
+
+      const text = selection.toString().trim();
+      const match = /^(-?(?:\d{1,3}(?:\.\d{3})+|\d+))(?:[ \u00a0\u202f]*[đ₫])?$/i.exec(text);
+      if (!match || !/[.đ₫]/i.test(text)) return;
+
+      event.clipboardData.setData('text/plain', match[1].replace(/\./g, ''));
+      event.preventDefault();
+    });
+
     const TOKEN_KEY = 'DMG_REPORT_TOKEN_V1';
 
     let token = localStorage.getItem(TOKEN_KEY) || '';
