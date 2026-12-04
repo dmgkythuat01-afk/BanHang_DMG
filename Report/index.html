@@ -1173,6 +1173,137 @@
       }
     }
     
+
+    /* Report presentation: full-width workspace and left navigation. */
+    :root {
+      --bg: #f4f7fc;
+      --text: #172b46;
+      --muted: #697a90;
+      --border: #e2e8f2;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --shadow: 0 4px 20px rgba(30, 52, 86, .045);
+      --radius: 14px;
+      --sidebar-width: 248px;
+    }
+    body { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.5; }
+    #appPage { min-height: 100vh; }
+    .topbar {
+      height: 76px; padding: 0 28px; background: #fff;
+      box-shadow: 0 1px 8px rgba(23, 43, 70, .03);
+    }
+    .brand { font-size: 17px; letter-spacing: -.35px; }
+    .brand-icon, .logo { background: #2563eb; box-shadow: 0 5px 14px rgba(37, 99, 235, .18); }
+    .brand-icon { border-radius: 11px; }
+    .top-user { font-size: 13px; min-width: 0; }
+    #userInfo { overflow-wrap: anywhere; }
+    .container {
+      width: auto; max-width: none; min-width: 0;
+      margin: 0 0 0 var(--sidebar-width); padding: 28px 28px 48px;
+    }
+    .tabs {
+      position: fixed; left: 0; top: 76px; bottom: 0;
+      width: var(--sidebar-width); margin: 0; padding: 26px 14px;
+      display: flex; flex-direction: column; gap: 7px;
+      overflow-x: hidden; overflow-y: auto; z-index: 15;
+      background: #102643; border-right: 1px solid #1c3657;
+      scrollbar-width: thin; scrollbar-color: #3e5470 #102643;
+    }
+    .tabs::before {
+      content: "MENU BÁO CÁO"; padding: 0 14px 14px;
+      color: #8fa7c5; font-size: 10px; font-weight: 700; letter-spacing: 1.7px;
+    }
+    .tab {
+      width: 100%; height: auto; min-height: 46px; flex-shrink: 0;
+      padding: 12px 14px; border: 1px solid transparent; border-radius: 9px;
+      text-align: left; white-space: normal; line-height: 1.45;
+      font-size: 13px; font-weight: 600; color: #bdcde1; background: transparent;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .tab:hover { color: #fff; background: #1b3758; }
+    .tab.active {
+      color: #fff; background: #2563eb; border-color: #3974f1;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+    }
+    button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+    .header-row { flex-wrap: wrap; align-items: center; gap: 20px; margin-bottom: 26px; }
+    .page-title h2 { font-size: 27px; font-weight: 700; letter-spacing: -.8px; }
+    .page-title p { font-size: 13px; }
+    .filter-box { padding: 14px 16px; gap: 12px; box-shadow: var(--shadow); max-width: 100%; }
+    .filter-item { width: 146px; min-width: 0; }
+    .filter-item.store-filter { width: 224px; max-width: 100%; }
+    .filter-item label { font-weight: 600; font-size: 11px; }
+    input, select { border-radius: 8px; height: 40px; }
+    .btn { border-radius: 8px; font-weight: 600; transition: background .15s, box-shadow .15s; }
+    .btn.gray { background: #eef3f9; color: #425773; }
+    .btn.gray:hover { background: #e1e9f4; }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi { min-width: 0; padding: 19px 20px; min-height: 124px; box-shadow: var(--shadow); }
+    .kpi::after { width: 54px; height: 54px; right: -12px; top: -12px; }
+    .kpi .label { font-weight: 600; font-size: 12px; }
+    .kpi .value { font-size: clamp(21px, 1.8vw, 30px); letter-spacing: -.8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .kpi .sub { font-size: 11px; }
+    .card { box-shadow: var(--shadow); }
+    .card-head { padding: 19px 22px; flex-wrap: wrap; }
+    .card-title { font-size: 16px; font-weight: 700; letter-spacing: -.25px; }
+    .card-sub { line-height: 1.6; font-size: 12px; }
+    .card-body { padding: 20px 22px; }
+    .grid-2 { gap: 20px; margin-bottom: 24px; }
+    .grid-2 > *, .section { min-width: 0; }
+    .table-wrap { scrollbar-width: thin; scrollbar-color: #bdcadd #f5f8fc; }
+    th { background: #f0f5fb; font-size: 12px; font-weight: 600; color: #526782; padding: 13px 14px; }
+    td { padding: 12px 14px; font-size: 13px; }
+    tbody tr:nth-child(even) td { background: #fbfcfe; }
+    tbody tr:hover td { background: #eff6ff; }
+    .login-wrap { background: radial-gradient(ellipse at top left, #e1edff, transparent 60%), #f4f7fc; }
+    .login-card { border-radius: 20px; padding: 36px; box-shadow: 0 20px 64px rgba(23, 43, 70, .09); }
+    .login-card h1 { font-size: 25px; letter-spacing: -.8px; }
+    .login-card label { font-weight: 600; font-size: 13px; }
+    @media (min-width: 1800px) {
+      .kpis { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1200px) {
+      :root { --sidebar-width: 224px; }
+      .container { padding: 24px 20px 40px; }
+      .filter-box { width: 100%; }
+      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      :root { --sidebar-width: 190px; }
+      .topbar { padding: 0 18px; }
+      .tabs { padding: 22px 10px; }
+      .tab { font-size: 12px; padding: 11px 12px; }
+      .container { padding: 22px 16px 36px; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-box { align-items: end; }
+      .filter-item, .filter-item.store-filter { flex: 1 1 160px; width: auto; }
+    }
+    @media (max-width: 600px) {
+      :root { --sidebar-width: 112px; }
+      .topbar { height: 100px; padding: 12px; align-items: flex-start; gap: 10px; }
+      .brand { font-size: 13px; gap: 8px; max-width: 54%; }
+      .brand-icon { width: 30px; height: 30px; flex-shrink: 0; }
+      .top-user { font-size: 11px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 44%; }
+      .top-user .btn { width: auto; }
+      .tabs { top: 100px; padding: 18px 6px; gap: 6px; }
+      .tabs::before { padding: 0 6px 10px; font-size: 9px; letter-spacing: .6px; }
+      .tab { font-size: 11px; padding: 10px 8px; border-radius: 7px; }
+      .container { padding: 18px 10px 30px; }
+      .header-row { gap: 14px; }
+      .page-title h2 { font-size: 21px; }
+      .filter-box { padding: 12px; gap: 10px; }
+      .filter-item, .filter-item.store-filter { flex-basis: 100%; }
+      .kpis { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .kpi { padding: 16px; min-height: 112px; }
+      .kpi .value { font-size: 26px; }
+      .card-head, .card-body { padding: 14px; }
+      .card-title { font-size: 14px; }
+      .bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+      .bar-track { grid-column: 1 / -1; grid-row: 2; }
+      .bar-value { overflow-wrap: anywhere; }
+      .login-wrap { padding: 20px; }
+      .login-card { padding: 26px; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
