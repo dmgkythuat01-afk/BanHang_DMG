@@ -828,6 +828,7 @@
         </div>
       </section>
 
+      <div id="adminSummaryStatus" class="hint hidden" role="status" style="margin:0 0 16px">Chưa tải được thống kê. <button class="btn gray small" onclick="loadAdminSummary()">Thử lại</button></div>
       <section class="panel">
         <div class="tabs">
           <button id="tabKhachHangVaGiaSanPham" class="tab" onclick="switchTable('KhachHangVaGiaSanPham')">Giá theo cửa hàng</button>
@@ -1045,6 +1046,48 @@
         if (currentTable === 'KhachHangVaGiaSanPham') renderCustomerPricingTable();
       }).withFailureHandler(err => { pricingBusy = false; alert(err.message || err); }).deleteCustomerPricing(token, payload);
     }
+    // First paint is independent of large log tables and background statistics.
+    let adminTableLoads = Object.create(null);
+    function loadAdminTable(name) {
+      if (!appData) return;
+      if (currentTable === name) {
+        document.getElementById('btnAdd').classList.add('hidden');
+        document.getElementById('btnExportExcel').classList.add('hidden');
+        document.getElementById('dateFilter').classList.add('hidden');
+        document.getElementById('tableNote').textContent = 'Đang tải ' + tableLabels[name] + '...';
+        document.getElementById('tableContainer').innerHTML = '<div class="empty">Đang tải dữ liệu...</div>';
+      }
+      if (adminTableLoads[name]) return;
+      const request = { data: appData, token: token };
+      adminTableLoads[name] = request;
+      google.script.run.withSuccessHandler(table => {
+        if (adminTableLoads[name] === request) delete adminTableLoads[name];
+        if (request.data !== appData || request.token !== token) return;
+        appData.tables[name] = table;
+        if (currentTable === name) renderCurrentTable();
+        if (name === 'DonHangHomNay') renderStats(appData.stats);
+      }).withFailureHandler(err => {
+        if (adminTableLoads[name] === request) delete adminTableLoads[name];
+        if (request.data !== appData || request.token !== token || currentTable !== name) return;
+        document.getElementById('tableNote').textContent = 'Chưa tải được bảng.';
+        document.getElementById('tableContainer').innerHTML = '<div class="empty">' + esc(err.message || err) + '<br><br><button class="btn small" onclick="loadAdminTable(currentTable)">Thử lại</button></div>';
+      }).getTableData(name, token, activeFilters[name] || null);
+    }
+    function loadAdminSummary() {
+      if (!appData) return;
+      const request = { data: appData, token: token, stats: appData.stats };
+      const status = document.getElementById('adminSummaryStatus');
+      status.classList.add('hidden');
+      google.script.run.withSuccessHandler(res => {
+        if (request.data !== appData || request.token !== token || request.stats !== appData.stats) return;
+        appData.stats = res.stats; appData.statsPending = false; appData.statsError = false;
+        renderStats(res.stats);
+      }).withFailureHandler(() => {
+        if (request.data !== appData || request.token !== token || request.stats !== appData.stats) return;
+        appData.statsPending = false; appData.statsError = true;
+        renderStats(appData.stats); status.classList.remove('hidden');
+      }).getAdminSummary(token);
+    }
     const TOKEN_KEY = 'DMG_ADMIN_TOKEN_V1';
 
     function isZaloBrowser() {
@@ -1169,6 +1212,7 @@
 
           showAdmin();
           renderAll();
+          loadAdminSummary();
         })
         .withFailureHandler(err => {
           setLoading(false);
@@ -1191,6 +1235,7 @@
           admin = { TenTK: 'Admin', Role: 'Admin' };
           showAdmin();
           renderAll();
+          loadAdminSummary();
         })
         .withFailureHandler(() => {
           setLoading(false);
@@ -1198,10 +1243,11 @@
           token = '';
           showLogin();
         })
-        .getAdminData(token, null);
+        .getAdminBootstrap(token);
     }
 
     function logout() {
+      adminTableLoads = Object.create(null);
       pricingData = null;
       pricingDraftDirty = false;
       document.getElementById('pricingBackdrop').classList.add('hidden');
@@ -1213,6 +1259,8 @@
     }
 
     function showAdmin() {
+      currentTable = 'NhanVien';
+      tableOrder.forEach(t => document.getElementById('tab' + t).classList.toggle('active', t === currentTable));
       document.getElementById('loginPage').classList.add('hidden');
       document.getElementById('adminPage').classList.remove('hidden');
       document.getElementById('adminName').textContent = admin ? (admin.TenTK + ' · Admin') : 'Admin';
@@ -1230,14 +1278,21 @@
 
     function renderStats(stats) {
       stats = stats || {};
+      if (appData && (appData.statsPending || appData.statsError)) {
+        ['statCuaHang','statSanPham','statChamCong','statTonKhoNgay','statBanHang','statDonHangHomNay'].forEach(id => {
+          document.getElementById(id).textContent = appData.statsPending ? '…' : '—';
+        });
+        document.getElementById('statNhanVien').textContent = stats.nhanVien || 0;
+        return;
+      }
       document.getElementById('statNhanVien').textContent = stats.nhanVien || 0;
       document.getElementById('statCuaHang').textContent = stats.cuaHang || 0;
       document.getElementById('statSanPham').textContent = stats.sanPham || 0;
       document.getElementById('statChamCong').textContent = stats.chamCong || 0;
       document.getElementById('statTonKhoNgay').textContent = stats.tonKhoNgay || 0;
       document.getElementById('statBanHang').textContent = stats.banHang || 0;
-      const donHomNayRows = appData && appData.tables && appData.tables.DonHangHomNay ? (appData.tables.DonHangHomNay.rows || []).length : 0;
-      document.getElementById('statDonHangHomNay').textContent = donHomNayRows;
+      const donHomNayRows = appData && appData.tables && appData.tables.DonHangHomNay ? (appData.tables.DonHangHomNay.rows || []).length : stats.donHangHomNay;
+      document.getElementById('statDonHangHomNay').textContent = donHomNayRows == null ? '…' : donHomNayRows;
     }
 
     function switchTable(name) {
@@ -1255,6 +1310,7 @@
       if (currentTable === 'KhachHangVaGiaSanPham') { renderCustomerPricingTable(); return; }
       document.getElementById('pricingToolbar').classList.add('hidden');
       const table = appData.tables[currentTable];
+      if (!table) { loadAdminTable(currentTable); return; }
       const q = val('searchInput').toLowerCase();
 
       let rows = table.rows || [];
@@ -1419,6 +1475,9 @@
           setLoading(false);
           appData.tables[currentTable] = res.table;
           appData.stats = res.stats;
+          appData.statsPending = false; appData.statsError = false;
+          document.getElementById('adminSummaryStatus').classList.add('hidden');
+          loadAdminSummary();
           renderAll();
         })
         .withFailureHandler(err => {
@@ -1444,6 +1503,9 @@
           setLoading(false);
           appData.tables[currentTable] = res.table;
           appData.stats = res.stats;
+          appData.statsPending = false; appData.statsError = false;
+          document.getElementById('adminSummaryStatus').classList.add('hidden');
+          loadAdminSummary();
           renderAll();
         })
         .withFailureHandler(err => {
@@ -1660,6 +1722,9 @@
 
           appData.tables[currentTable] = res.table;
           appData.stats = res.stats;
+          appData.statsPending = false; appData.statsError = false;
+          document.getElementById('adminSummaryStatus').classList.add('hidden');
+          loadAdminSummary();
 
           renderAll();
           closeModal();
@@ -1702,6 +1767,9 @@
 
           appData.tables[currentTable] = res.table;
           appData.stats = res.stats;
+          appData.statsPending = false; appData.statsError = false;
+          document.getElementById('adminSummaryStatus').classList.add('hidden');
+          loadAdminSummary();
 
           renderAll();
         })

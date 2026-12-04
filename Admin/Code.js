@@ -209,6 +209,7 @@ function adminLogin(tenTK, matKhau) {
   });
 
   const defaultFilters = getDefaultLogFilters_();
+  const initialData = getAdminBootstrap_(token, defaultFilters);
 
   return {
     ok: true,
@@ -218,8 +219,8 @@ function adminLogin(tenTK, matKhau) {
       Role: 'Admin'
     },
     defaultFilters: defaultFilters,
-    employeeOptions: getEmployeeOptions_(),
-    data: getAdminData_(token, defaultFilters)
+    employeeOptions: initialData.employeeOptions,
+    data: initialData
   };
 }
 
@@ -953,4 +954,34 @@ function getAuthSecret_() {
   }
 
   return secret;
+}
+
+/** Minimal first-screen response; logs are fetched only when their menu is opened. */
+function getAdminBootstrap(token) {
+  return getAdminBootstrap_(token, getDefaultLogFilters_());
+}
+function getAdminBootstrap_(token, filters) {
+  requireAdmin_(token);
+  const table = getTableData_('NhanVien', null);
+  const seen = new Set();
+  const options = [];
+  table.rows.forEach(row => {
+    const code = String(row.MaNV || '').trim().toUpperCase();
+    const name = String(row.TenNV || '').trim();
+    if (!code || !name || seen.has(code)) return;
+    seen.add(code);
+    options.push({ MaNV: code, TenNV: name, label: code + ' - ' + name });
+  });
+  options.sort((a, b) => a.TenNV.localeCompare(b.TenNV, 'vi'));
+  return {
+    ok: true, tables: { NhanVien: table }, stats: { nhanVien: table.rows.length },
+    statsPending: true, activeFilters: filters, employeeOptions: options
+  };
+}
+function getAdminSummary(token) {
+  requireAdmin_(token);
+  const stats = getStats_();
+  const filters = getDefaultLogFilters_();
+  stats.donHangHomNay = getTableData_('DonHangHomNay', filters.DonHangHomNay).rows.length;
+  return { ok: true, stats: stats };
 }
