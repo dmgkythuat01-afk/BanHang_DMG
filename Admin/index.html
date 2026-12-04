@@ -581,7 +581,7 @@
       .form-grid .span-2 { grid-column: span 1; }
     }
 
-    /* Admin presentation only: full-width workspace and horizontal navigation. */
+    /* Admin presentation only: full-width workspace and left navigation. */
     :root {
       --bg: #f4f7fc; --text: #172b46; --muted: #697a90;
       --border: #e2e8f2; --blue: #2563eb; --blue-dark: #1d4ed8;
@@ -690,6 +690,48 @@
     #tabNhanVien { --menu-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%227%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%2021v-3a6%206%200%200%201%209-5M16%203a3%203%200%200%201%200%206%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2217%22%20r%3D%225%22%2F%3E%3Cpath%20d%3D%22M17%2014v3l2%201%22%2F%3E%3C%2Fsvg%3E'); }
     #tabTonKhoNgaySale { --menu-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%207%209-4%209%204v10l-9%204-9-4V7Z%22%2F%3E%3Cpath%20d%3D%22m3%207%209%204%209-4M12%2011v10M8%205l9%204%22%2F%3E%3C%2Fsvg%3E'); }
     #tabBanHang { --menu-icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%203v18h18M7%2015l4-5%204%203%206-8%22%2F%3E%3Cpath%20d%3D%22M17%205h4v4%22%2F%3E%3C%2Fsvg%3E'); }
+
+    /* Fixed left navigation, matching the Report workspace. */
+    :root { --sidebar-width: 248px; }
+    .container {
+      width: calc(100% - var(--sidebar-width)); max-width: none;
+      margin-left: var(--sidebar-width); min-width: 0;
+    }
+    .tabs {
+      position: fixed; left: 0; top: 76px; bottom: 0;
+      width: var(--sidebar-width); z-index: 15;
+      flex-direction: column; gap: 7px; padding: 26px 14px;
+      overflow-x: hidden; overflow-y: auto;
+      border-bottom: 0; border-right: 1px solid #1c3657;
+    }
+    .tabs::before {
+      content: "MENU QUẢN TRỊ"; padding: 0 14px 14px;
+      color: #8fa7c5; font-size: 10px; font-weight: 700; letter-spacing: 1.7px;
+    }
+    .tabs .tab {
+      width: 100%; flex: 0 0 auto; justify-content: flex-start;
+      text-align: left; white-space: normal; line-height: 1.45;
+      min-height: 46px; padding: 12px 14px;
+    }
+    @media (max-width: 1200px) {
+      :root { --sidebar-width: 224px; }
+    }
+    @media (max-width: 900px) {
+      :root { --sidebar-width: 190px; }
+      .tabs { padding: 22px 10px; }
+      .tabs .tab { font-size: 12px; padding: 11px 12px; }
+    }
+    @media (max-width: 600px) {
+      :root { --sidebar-width: 112px; }
+      .topbar { height: 100px; }
+      .tabs { top: 100px; padding: 18px 6px; }
+      .tabs::before { padding: 0 6px 10px; font-size: 9px; letter-spacing: .5px; }
+      .tabs .tab { font-size: 11px; padding: 10px 6px; gap: 6px; }
+      .tabs .tab::before { width: 15px; height: 15px; flex-basis: 15px; }
+      .container { padding: 18px 10px 28px; }
+      .stats { grid-template-columns: minmax(0, 1fr); }
+      .toolbar { padding: 14px; }
+    }
   </style>
 </head>
 
