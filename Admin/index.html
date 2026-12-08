@@ -750,6 +750,8 @@
     .pricing-modal .modal-foot { position: sticky; bottom: 0; z-index: 2; }
     @media (max-width: 600px) { .pricing-modal .modal-head { gap: 10px; } .pricing-modal .modal-title { font-size: 17px; } }
     .pricing-group-info { margin-top: 12px; padding: 12px 14px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 9px; color: #27496d; font-size: 13px; max-height: 110px; overflow: auto; overflow-wrap: anywhere; }
+    #modalBackdrop .modal-foot { position: sticky; bottom: 0; z-index: 2; background: #f8fafd; }
+    #formGrid input[readonly] { background: #f3f6fb; color: #526782; }
   </style>
 </head>
 
@@ -1115,6 +1117,137 @@
         renderStats(appData.stats); status.classList.remove('hidden');
       }).getAdminSummary(token);
     }
+    // Catalog-backed manual adds for Admin log tables only.
+    const adminManualLogTables = ['ChamCong', 'TonKhoNgay', 'TonKhoNgaySale', 'BanHang'];
+    let adminLogRequest = 0;
+    let adminLogContext = null;
+    function openAdminLogAdd(name) { openAdminLogEditor(name, 'add', {}); }
+    function openAdminLogEditor(name, mode, row) {
+      const table = appData && appData.tables[name];
+      if (!table || !(mode === 'add' ? table.allowAdd : table.allowEdit) || !adminManualLogTables.includes(name)) return;
+      const request = ++adminLogRequest, session = appData, sessionToken = token;
+      adminLogContext = null; modalMode = mode; modalRowNumber = mode === 'edit' ? row.__rowNumber : null;
+      document.getElementById('modalTitle').textContent = (mode === 'edit' ? 'Sửa ' : 'Thêm ') + tableLabels[name];
+      document.getElementById('formGrid').innerHTML = '<div class="span-2 empty">Đang tải danh mục nhân viên, cửa hàng và sản phẩm...</div>';
+      setModalMsg(''); lock('btnSave', true);
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+      google.script.run.withSuccessHandler(options => {
+        if (request !== adminLogRequest || session !== appData || sessionToken !== token || currentTable !== name) return;
+        adminLogContext = { name: name, options: options, mode: mode, originalRow: Object.assign({}, row) };
+        const formTable = Object.assign({}, table, { headers: options.headers });
+        appData.tables[name] = formTable;
+        buildForm(formTable, mode === 'edit' ? row : { ThoiGian: options.serverNow });
+        enhanceAdminLogAddForm(formTable, options, mode === 'edit' ? row : {});
+        lock('btnSave', false);
+      }).withFailureHandler(err => {
+        if (request !== adminLogRequest || session !== appData || sessionToken !== token) return;
+        document.getElementById('formGrid').innerHTML = '<div class="span-2"><button id="retryLogCatalog" class="btn gray">Tải lại danh mục</button></div>';
+        document.getElementById('retryLogCatalog').addEventListener('click', () => openAdminLogEditor(name, mode, row));
+        setModalMsg(err.message || err, true);
+      }).getAdminLogEntryOptions(token, name);
+    }
+    function adminLogKey(value) {
+      return String(value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ');
+    }
+    function adminLogSelect(field, items, valueField, label) {
+      const input = document.getElementById('field_' + field);
+      if (!input) return null;
+      const select = document.createElement('select'); select.id = input.id;
+      select.setAttribute('aria-label', fieldLabels[field] || field);
+      select.innerHTML = '<option value="">-- Chọn --</option>' + items.map(r => '<option value="' + escAttr(r[valueField]) + '">' + esc(label(r)) + '</option>').join('');
+      input.replaceWith(select); return select;
+    }
+    function enhanceAdminLogAddForm(table, options, row) {
+      row = row || {};
+      // Keep historical entries editable even if their catalog entry was removed.
+      if (row.MaNV && !options.employees.some(p => p.MaNV === row.MaNV)) options.employees.push({ MaNV: row.MaNV, TenNV: row.TenNV || row.MaNV, stores: [] });
+      if (row.managerID && !options.managers.some(p => p.managerID === row.managerID)) options.managers.push({ managerID: row.managerID, tenQuanLy: row.tenQuanLy || row.managerID });
+      if (row.MaCH && !options.stores.some(s => s.MaCH === row.MaCH)) options.stores.push({ MaCH: row.MaCH, TenCH: row.TenCH || row.MaCH, managerID: '' });
+      if (row.MaSP && !options.products.some(p => p.MaSP === row.MaSP)) options.products.push({ MaSP: row.MaSP, TenSP: row.TenSP || row.MaSP, TienBan: Number(row.TienBan || 0) });
+      const managerMode = currentTable === 'TonKhoNgaySale';
+      const person = adminLogSelect(managerMode ? 'tenQuanLy' : 'TenNV', managerMode ? options.managers : options.employees,
+        managerMode ? 'managerID' : 'MaNV', r => managerMode ? (r.tenQuanLy + ' · ' + r.managerID) : (r.TenNV + ' · ' + r.MaNV));
+      const code = document.getElementById('field_' + (managerMode ? 'managerID' : 'MaNV'));
+      if (code) code.readOnly = true;
+      const store = adminLogSelect('TenCH', options.stores, 'MaCH', r => r.TenCH + ' · ' + r.MaCH);
+      document.getElementById('field_MaCH').readOnly = true;
+      if (store && store.parentElement.querySelector('label')) store.parentElement.querySelector('label').textContent = 'Cửa hàng *';
+      const product = adminLogSelect('TenSP', options.products, 'MaSP', r => r.TenSP + ' · ' + r.MaSP);
+      if (document.getElementById('field_MaSP')) document.getElementById('field_MaSP').readOnly = true;
+      const shifts = (options.shifts || ['Ca 8h-15h', 'Ca 8h-18h', 'Ca 15h-22h']).slice();
+      if (row.CaLamViec && !shifts.includes(row.CaLamViec)) shifts.push(row.CaLamViec);
+      const shift = adminLogSelect('CaLamViec', shifts.map(value => ({value})), 'value', r => r.value);
+      if (shift) shift.value = row.CaLamViec || '';
+      const time = document.getElementById('field_ThoiGian'); time.type = 'datetime-local'; time.step = '1'; time.value = String(row.ThoiGian || options.serverNow).replace(' ', 'T');
+      table.headers.forEach(h => {
+        const el = document.getElementById('field_' + h);
+        if (!el) return;
+        el.setAttribute('aria-label', fieldLabels[h] || h);
+        el.required = table.required.includes(h) || h === 'SoLuong' || (h === 'CaLamViec' && modalMode === 'add');
+        if (h === 'SoLuong' || h === 'TienBan') el.min = '0';
+      });
+      if (person) person.addEventListener('change', () => {
+        const selected = managerMode ? options.managers.find(p => p.managerID === person.value) : options.employees.find(p => p.MaNV === person.value);
+        code.value = selected ? (managerMode ? selected.managerID : selected.MaNV) : '';
+        const recommended = options.stores.filter(s => managerMode
+          ? (selected && s.managerID === selected.managerID)
+          : (selected && selected.stores.some(name => adminLogKey(name) === adminLogKey(s.TenCH))));
+        const others = options.stores.filter(s => !recommended.includes(s));
+        const option = s => '<option value="' + escAttr(s.MaCH) + '">' + esc(s.TenCH + ' · ' + s.MaCH) + '</option>';
+        store.innerHTML = '<option value="">-- Chọn cửa hàng --</option>' +
+          (recommended.length ? '<optgroup label="Cửa hàng phụ trách">' + recommended.map(option).join('') + '</optgroup>' : '') +
+          (others.length ? '<optgroup label="Cửa hàng khác (Admin)">' + others.map(option).join('') + '</optgroup>' : '');
+        store.value = recommended.length === 1 ? recommended[0].MaCH : '';
+        store.dispatchEvent(new Event('change'));
+      });
+      store.addEventListener('change', () => {
+        document.getElementById('field_MaCH').value = store.value;
+        updateAdminLogSuggestedPrice();
+      });
+      if (product) product.addEventListener('change', () => {
+        document.getElementById('field_MaSP').value = product.value;
+        updateAdminLogSuggestedPrice();
+      });
+      if (person) person.value = managerMode ? (row.managerID || '') : (row.MaNV || '');
+      if (code) code.value = person ? person.value : '';
+      store.value = row.MaCH || ''; document.getElementById('field_MaCH').value = store.value;
+      if (product) { product.value = row.MaSP || ''; document.getElementById('field_MaSP').value = product.value; }
+      if (currentTable === 'BanHang') {
+        const priceHint = document.createElement('div'); priceHint.className = 'hint';
+        priceHint.textContent = 'Giá được gợi ý theo sản phẩm và giảm giá của cửa hàng; Admin có thể chỉnh giá thủ công.';
+        document.getElementById('field_TienBan').parentElement.append(priceHint);
+      }
+      const hint = document.createElement('div'); hint.className = 'span-2 hint';
+      hint.textContent = 'Ngày giờ theo múi giờ hệ thống. Admin được chọn cửa hàng khác để bổ sung dữ liệu. Mã và tên được đối chiếu lại khi lưu.';
+      document.getElementById('formGrid').append(hint);
+    }
+    function updateAdminLogSuggestedPrice() {
+      if (!adminLogContext || adminLogContext.name !== 'BanHang') return;
+      const options = adminLogContext.options;
+      const product = options.products.find(p => p.MaSP === document.getElementById('field_MaSP').value);
+      const store = options.stores.find(s => s.MaCH === document.getElementById('field_MaCH').value);
+      const input = document.getElementById('field_TienBan');
+      if (!product || !store) { input.value = ''; input.dispatchEvent(new Event('input')); return; }
+      const rules = options.priceRules.filter(r => adminLogKey(r.TenCH) === adminLogKey(store.TenCH) && r.MaSP === product.MaSP);
+      if (rules.length > 1) { input.value = ''; setModalMsg('Cấu hình giảm giá bị trùng. Kiểm tra giá hoặc nhập giá thủ công.', true); }
+      else { input.value = Number((product.TienBan * (1 - (rules.length ? rules[0].rate : 0))).toFixed(8)); }
+      input.dispatchEvent(new Event('input'));
+    }
+    function collectAdminLogAddRow(row) {
+      const options = adminLogContext.options;
+      const store = options.stores.find(s => s.MaCH === row.MaCH);
+      const product = options.products.find(p => p.MaSP === row.MaSP);
+      if (store) row.TenCH = store.TenCH;
+      if (product) row.TenSP = product.TenSP;
+      if (adminLogContext.name === 'TonKhoNgaySale') {
+        const manager = options.managers.find(p => p.managerID === row.managerID);
+        if (manager) row.tenQuanLy = manager.tenQuanLy;
+      } else {
+        const employee = options.employees.find(p => p.MaNV === row.MaNV);
+        if (employee) row.TenNV = employee.TenNV;
+      }
+      return row;
+    }
     const TOKEN_KEY = 'DMG_ADMIN_TOKEN_V1';
 
     function isZaloBrowser() {
@@ -1169,6 +1302,8 @@
     };
 
     const fieldLabels = {
+      CaLamViec: 'Ca làm việc',
+      tenQuanLy: 'Tên quản lý',
       MaNV: 'Mã nhân viên',
       TenTK: 'Tên đăng nhập',
       MatKhau: 'Mật khẩu',
@@ -1410,7 +1545,7 @@
         document.getElementById('tableNote').textContent =
           currentTable === 'DonHangHomNay'
             ? 'Đang xem ' + totalRows + ' đơn hàng hôm nay. Chọn nhân viên sẽ lọc ngay trên dữ liệu đã tải, không gọi lại server.'
-            : 'Đang xem ' + totalRows + ' dòng theo ngày/nhân viên đã lọc. Tab này chỉ cho sửa/xóa, không thêm mới.';
+            : 'Đang xem ' + totalRows + ' dòng theo ngày/nhân viên đã lọc. ' + (table.allowAdd ? 'Admin có thể thêm, sửa và xóa dữ liệu.' : 'Tab này không cho phép thêm mới.');
       } else {
         document.getElementById('fromDate').disabled = false;
         document.getElementById('toDate').disabled = false;
@@ -1605,10 +1740,11 @@
     }
 
     function openAddModal() {
+      if (adminManualLogTables.includes(currentTable)) { openAdminLogAdd(currentTable); return; }
       if (currentTable === 'KhachHangVaGiaSanPham') { openPricingEditor(); return; }
       const table = appData.tables[currentTable];
       if (!table.allowAdd) {
-        alert('Tab này chỉ cho sửa/xóa, không thêm mới.');
+        alert('Tab này không cho phép thêm mới.');
         return;
       }
 
@@ -1622,9 +1758,11 @@
     }
 
     function openEditModal(rowNumber) {
+      ++adminLogRequest; adminLogContext = null; lock('btnSave', false);
       const table = appData.tables[currentTable];
       const row = table.rows.find(r => Number(r.__rowNumber) === Number(rowNumber));
       if (!row) return alert('Không tìm thấy dòng cần sửa.');
+      if (adminManualLogTables.includes(currentTable)) { openAdminLogEditor(currentTable, 'edit', row); return; }
 
       modalMode = 'edit';
       modalRowNumber = rowNumber;
@@ -1641,7 +1779,7 @@
       form.innerHTML = table.headers.map(h => {
         const required = table.required.includes(h);
         const label = fieldLabels[h] || h;
-        const value = row[h] || '';
+        const value = row[h] == null ? '' : row[h];
         const selectOptions = table.selectFields && table.selectFields[h];
 
         if (selectOptions) {
@@ -1727,16 +1865,23 @@
     }
 
     function closeModal() {
+      ++adminLogRequest; adminLogContext = null;
       document.getElementById('modalBackdrop').classList.add('hidden');
     }
 
     function saveModal() {
+      if (adminManualLogTables.includes(currentTable)) {
+        if (!adminLogContext || adminLogContext.name !== currentTable) { setModalMsg('Chờ tải danh mục trước khi lưu.', true); return; }
+        const invalid = Array.from(document.querySelectorAll('#formGrid input, #formGrid select')).find(el => !el.checkValidity());
+        if (invalid) { invalid.reportValidity(); return; }
+      }
       const table = appData.tables[currentTable];
       const row = {};
 
       table.headers.forEach(h => {
         row[h] = document.getElementById('field_' + h).value;
       });
+      if (adminLogContext) collectAdminLogAddRow(row);
 
       setModalMsg('');
       setLoading(true);
@@ -1753,7 +1898,9 @@
           document.getElementById('adminSummaryStatus').classList.add('hidden');
           loadAdminSummary();
 
+          if (currentTable === 'BanHang') delete appData.tables.DonHangHomNay;
           renderAll();
+          if (modalMode === 'add' && adminManualLogTables.includes(currentTable)) document.getElementById('tableNote').textContent = res.message || 'Đã thêm dữ liệu.';
           closeModal();
         })
         .withFailureHandler(err => {
@@ -1762,6 +1909,7 @@
           setModalMsg(err.message || err, true);
         })
         .saveRecord(token, {
+          originalRow: adminLogContext && adminLogContext.mode === 'edit' ? adminLogContext.originalRow : null,
           tableName: currentTable,
           mode: modalMode,
           rowNumber: modalRowNumber,

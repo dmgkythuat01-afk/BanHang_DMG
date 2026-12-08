@@ -94,7 +94,7 @@ const CONFIG = {
       sheetName: 'ChamCong',
       title: 'Chấm công',
       key: '',
-      allowAdd: false,
+      allowAdd: true,
       allowEdit: true,
       allowDelete: true,
       isLog: true,
@@ -111,7 +111,7 @@ const CONFIG = {
       sheetName: 'TonKhoNgay',
       title: 'Tồn kho ngày',
       key: '',
-      allowAdd: false,
+      allowAdd: true,
       allowEdit: true,
       allowDelete: true,
       isLog: true,
@@ -126,7 +126,7 @@ const CONFIG = {
       sheetName: 'TonKhoNgaySale',
       title: 'Tồn kho ngày Sale',
       key: '',
-      allowAdd: false,
+      allowAdd: true,
       allowEdit: true,
       allowDelete: true,
       isLog: true,
@@ -141,7 +141,7 @@ const CONFIG = {
       sheetName: 'BanHang',
       title: 'Bán hàng',
       key: '',
-      allowAdd: false,
+      allowAdd: true,
       allowEdit: true,
       allowDelete: true,
       isLog: true,
@@ -340,7 +340,7 @@ function getTableData_(tableName, filter) {
     allowDelete: cfg.allowDelete,
     isLog: cfg.isLog,
     dateField: cfg.dateField || '',
-    headers: cfg.headers,
+    headers: isAdminManualLogTable_(tableName) ? headers.filter(Boolean) : cfg.headers,
     required: cfg.required,
     numberFields: cfg.numberFields || [],
     selectFields: selectFields,
@@ -391,6 +391,7 @@ function saveRecord(token, payload) {
     throw new Error('Mode không hợp lệ.');
   }
 
+  if (isAdminManualLogTable_(tableName)) return saveAdminManualLogRecord_(token, payload);
   const cfg = getTableConfig_(tableName);
   if (mode === 'add' && !cfg.allowAdd) {
     throw new Error('Bảng ' + cfg.title + ' chỉ cho phép sửa/xóa, không cho thêm mới.');
