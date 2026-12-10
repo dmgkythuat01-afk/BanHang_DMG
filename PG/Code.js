@@ -75,7 +75,7 @@ function login(tenTK, matKhau, light) {
       id: emp.MaNV
     });
 
-    const data = light === true ? getLightHome_(emp, false) : getHomeDataByEmployee_(emp);
+    const data = light === 'deferred' ? getLightHome_(emp, false) : light === true ? getLegacyLightHome_(emp, false) : getHomeDataByEmployee_(emp);
 
     return {
       ok: true,
@@ -108,7 +108,7 @@ function login(tenTK, matKhau, light) {
       id: manager.managerID
     });
 
-    const data = light === true ? getLightHome_(manager, true) : getHomeDataByManager_(manager);
+    const data = light === 'deferred' ? getLightHome_(manager, true) : light === true ? getLegacyLightHome_(manager, true) : getHomeDataByManager_(manager);
 
     return {
       ok: true,
@@ -372,7 +372,7 @@ function getInitData(token, light) {
 
     const manager = requireManager_(token);
 
-    const data = light === true ? getLightHome_(manager, true) : getHomeDataByManager_(manager);
+    const data = light === 'deferred' ? getLightHome_(manager, true) : light === true ? getLegacyLightHome_(manager, true) : getHomeDataByManager_(manager);
 
     return {
       ok: true,
@@ -391,7 +391,7 @@ function getInitData(token, light) {
 
   const emp = requireEmployee_(token);
 
-  const data = light === true ? getLightHome_(emp, false) : getHomeDataByEmployee_(emp);
+  const data = light === 'deferred' ? getLightHome_(emp, false) : light === true ? getLegacyLightHome_(emp, false) : getHomeDataByEmployee_(emp);
 
   return {
     ok: true,
@@ -521,89 +521,37 @@ function submitBanHang(token, payload) {
   const emp = requireEmployee_(token);
   payload = payload || {};
   const items = payload.items || [];
-
   if (!items.length) throw new Error('Vui lòng thêm ít nhất 1 sản phẩm bán hàng.');
-
   const allStores = getStores_();
   const store = getSelectedStoreForEmployee_(emp, payload.storeValue, allStores);
   if (!store) throw new Error('Vui lòng chọn cửa hàng hợp lệ của tài khoản này.');
-
-  const products = getProducts_();
-  const productsById = indexBy_(products, 'MaSP');
+  const products = getProducts_(), productsById = indexBy_(products, 'MaSP');
   const priceRules = getCustomerProductPriceRules_();
-  const rows = [];
   const now = new Date();
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-
-  try {
-    items.forEach((item, idx) => {
-      const maSP = String(item.MaSP || item.maSP || '').trim().toUpperCase();
-      const soLuong = Number(item.SoLuong || item.soLuong);
-
-      if (!maSP) throw new Error('Dòng ' + (idx + 1) + ': thiếu sản phẩm.');
-      if (!isFinite(soLuong) || soLuong < 0) {
-        throw new Error('Dòng ' + (idx + 1) + ': số lượng không hợp lệ.');
-      }
-      if (!item.image || !item.image.dataUrl) {
-        throw new Error('Dòng ' + (idx + 1) + ': thiếu ảnh bán hàng.');
-      }
-
-      const sp = productsById[maSP];
-      if (!sp) throw new Error('Không tìm thấy mã sản phẩm ' + maSP + ' trong sheet SanPham.');
-
-      // Giá gốc vẫn lấy từ SanPham.TienBan.
-      // Giá bán thực tế = TienBan * (1 - PhanTramGiamGia)
-      // theo đúng cặp TenCH + MaSP trong sheet KhachHangVaGiaSanPham.
-      // Nếu không có cấu hình giảm giá thì PhanTramGiamGia = 0.
-      const tienBan = getSalePriceForStoreProduct_(
-        store.TenCH,
-        maSP,
-        Number(sp.TienBan || 0),
-        priceRules
-      );
-
-      if (!isFinite(tienBan) || tienBan < 0) {
-        throw new Error('Sản phẩm ' + sp.TenSP + ' chưa có TienBan hợp lệ trong sheet SanPham.');
-      }
-
-      const thanhTien = soLuong * tienBan;
-
-      const fileUrl = saveImage_(
-        item.image.dataUrl,
-        'banhang_' + emp.MaNV + '_' + maSP + '_' + formatFileTime_(now) + '_' + (idx + 1) + '.jpg'
-      );
-
-      rows.push([
-        now,
-        emp.MaNV,
-        emp.TenNV,
-        store.MaCH,
-        store.TenCH,
-        maSP,
-        sp.TenSP,
-        soLuong,
-        fileUrl,
-        tienBan,
-        thanhTien
-      ]);
-    });
-
-    appendRows_(getSheet_(CONFIG.SHEETS.BAN_HANG), rows);
-
-    return {
-      ok: true,
-      message: 'Đã lưu bán hàng thành công.',
-      data: getHomeDataByEmployee_(emp, {
-        allStores: allStores,
-        products: products,
-        priceRules: priceRules
-      })
-    };
-  } finally {
-    lock.releaseLock();
-  }
+  // Validate the entire submission before uploading any photos.
+  const plans = items.map((item, index) => {
+    const maSP = String(item.MaSP || item.maSP || '').trim().toUpperCase();
+    const soLuong = Number(item.SoLuong || item.soLuong);
+    if (!maSP) throw new Error('Dòng ' + (index + 1) + ': thiếu sản phẩm.');
+    if (!isFinite(soLuong) || soLuong < 0) throw new Error('Dòng ' + (index + 1) + ': số lượng không hợp lệ.');
+    if (!item.image || !item.image.dataUrl) throw new Error('Dòng ' + (index + 1) + ': thiếu ảnh bán hàng.');
+    const product = productsById[maSP];
+    if (!product) throw new Error('Không tìm thấy mã sản phẩm ' + maSP + ' trong sheet SanPham.');
+    const price = getSalePriceForStoreProduct_(store.TenCH, maSP, Number(product.TienBan || 0), priceRules);
+    if (!isFinite(price) || price < 0) throw new Error('Sản phẩm ' + product.TenSP + ' chưa có TienBan hợp lệ trong sheet SanPham.');
+    return { item: item, product: product, code: maSP, quantity: soLuong, price: price };
+  });
+  // Slow Drive work happens before acquiring the shared sheet lock.
+  const rows = plans.map((plan, index) => {
+    const image = saveImage_(plan.item.image.dataUrl, 'banhang_' + emp.MaNV + '_' + plan.code + '_' + formatFileTime_(now) + '_' + (index + 1) + '.jpg');
+    return [now, emp.MaNV, emp.TenNV, store.MaCH, store.TenCH, plan.code, plan.product.TenSP,
+      plan.quantity, image, plan.price, plan.quantity * plan.price];
+  });
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { appendRows_(getSheet_(CONFIG.SHEETS.BAN_HANG), rows); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+  return { ok: true, message: 'Đã lưu bán hàng thành công.', deferred: payload.fastResponse === true,
+    data: payload.fastResponse === true ? null : getHomeDataByEmployee_(emp, { allStores: allStores, products: products, priceRules: priceRules }) };
 }
 // Dates are stored as yyyy-MM-dd text to avoid timezone shifts.
 function normalizeStockExpiry_(value) {
@@ -688,18 +636,21 @@ function submitStockForUser_(emp, payload, isManager) {
     sheet.getRange(start, 1, merged.length, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
     sheet.getRange(start, 9, merged.length, 1).setNumberFormat('@');
     appendRows_(sheet, merged);
+    SpreadsheetApp.flush();
 
+
+  } finally {
+    lock.releaseLock();
+  }
     return {
       ok: true,
       message: 'Đã lưu tồn kho thành công.',
-      data: isManager ? getHomeDataByManager_(emp) : getHomeDataByEmployee_(emp, {
+      deferred: payload.fastResponse === true,
+      data: payload.fastResponse === true ? null : isManager ? getHomeDataByManager_(emp) : getHomeDataByEmployee_(emp, {
         allStores: allStores,
         products: products
       })
     };
-  } finally {
-    lock.releaseLock();
-  }
 }
 
 function getHomeDataByEmployee_(emp, preload) {
@@ -1291,31 +1242,60 @@ function readRecentRows_(name, includeMonth) {
   const dateHeader = name === CONFIG.SHEETS.CHAM_CONG_QUAN_LY ? 'thoiGianTao' : 'ThoiGian';
   const col = headers.map(h => String(h || '').trim()).lastIndexOf(dateHeader) + 1;
   if (!col) return rowsToObjects_(sh.getDataRange().getValues());
-  const now = new Date();
-  const today = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy-MM-dd');
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  const parts = today.split('-').map(Number);
+  const tomorrow = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1)).toISOString().slice(0, 10);
+  const from = Utilities.parseDate(includeMonth ? today.slice(0, 7) + '-01' : today, CONFIG.TIMEZONE, 'yyyy-MM-dd').getTime();
+  const to = Utilities.parseDate(tomorrow, CONFIG.TIMEZONE, 'yyyy-MM-dd').getTime();
   const dates = sh.getRange(2, col, last - 1, 1).getValues();
-  let first = -1, end = -1;
-  dates.forEach((r, i) => {
-    const d = parseDateValue_(r[0]);
-    if (d && ((includeMonth && d >= from && d < to) || sameDateKey_(d, today))) {
-      if (first < 0) first = i;
-      end = i;
-    }
+  const wanted = new Set();
+  const ranges = [];
+  dates.forEach((row, i) => {
+    const date = parseDateValue_(row[0]);
+    if (!date || date.getTime() < from || date.getTime() >= to) return;
+    const number = i + 2; wanted.add(number);
+    const previous = ranges[ranges.length - 1];
+    if (previous && number - previous.end <= 16) previous.end = number;
+    else ranges.push({ start: number, end: number });
   });
-  if (first < 0) return [];
-  return rowsToObjects_([headers].concat(sh.getRange(first + 2, 1, end - first + 1, width).getValues()));
+  if (!ranges.length) return [];
+  // Bound remote calls for very fragmented/backdated data; never assume date sorting.
+  const blocks = ranges.length > 8 ? [{ start: ranges[0].start, end: ranges[ranges.length - 1].end }] : ranges;
+  const rows = [];
+  blocks.forEach(block => {
+    sh.getRange(block.start, 1, block.end - block.start + 1, width).getValues().forEach((row, i) => {
+      if (wanted.has(block.start + i)) rows.push(row);
+    });
+  });
+  return rowsToObjects_([headers].concat(rows));
 }
-
 function getLightHome_(account, manager) {
   const stores = manager ? getStoresForManager_(account.managerID) : getStoresForEmployee_(account);
-  let today;
-  if (manager) {
-    today = getTodayManagerData_(account.managerID, true);
-  } else {
-    today = getTodayData_(account.MaNV, readRecentRows_(CONFIG.SHEETS.CHAM_CONG, false), [], []);
+  return { products: [], priceRules: [], stores: stores, store: stores[0] || null,
+    target: null, today: null, light: true, todayPending: true };
+}
+/** Catalog only: opening a selling/stock form must not wait for history scans. */
+function getPGCatalog(token) {
+  const auth = verifyToken_(token);
+  if (auth.type === 'manager') {
+    const manager = requireManager_(token);
+    const stores = getStoresForManager_(manager.managerID);
+    return { ok: true, data: { products: getProducts_(), priceRules: [], stores: stores, store: stores[0] || null } };
   }
-  return {products: [], priceRules: [], stores: stores, store: stores[0] || null,
-    target: null, today: today, light: true};
+  const employee = requireEmployee_(token);
+  const stores = getStoresForEmployee_(employee);
+  return { ok: true, data: { products: getProducts_(), priceRules: getCustomerProductPriceRules_(), stores: stores, store: stores[0] || null } };
+}
+/** Current totals and history refresh independently of form loading and writes. */
+function getPGSummary(token) {
+  const auth = verifyToken_(token);
+  const data = auth.type === 'manager' ? getHomeDataByManager_(requireManager_(token)) : getHomeDataByEmployee_(requireEmployee_(token));
+  return { ok: true, data: { target: data.target, today: data.today } };
+}
+// Active older pages that request boolean light mode still receive attendance data.
+function getLegacyLightHome_(account, manager) {
+  const stores = manager ? getStoresForManager_(account.managerID) : getStoresForEmployee_(account);
+  const today = manager ? getTodayManagerData_(account.managerID, true)
+    : getTodayData_(account.MaNV, readRecentRows_(CONFIG.SHEETS.CHAM_CONG, false), [], []);
+  return { products: [], priceRules: [], stores: stores, store: stores[0] || null, target: null, today: today, light: true };
 }

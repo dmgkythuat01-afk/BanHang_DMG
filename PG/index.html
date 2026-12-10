@@ -1012,6 +1012,39 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
   let banHangItems = [];
   let tonKhoItems = [];
 
+  let pgSummarySerial = 0;
+  let pgCatalogSerial = 0;
+  let pgCatalogNext = null;
+  function pgSummaryNotice_(message, retry){
+    let el = document.getElementById('pgSummaryNotice');
+    if(!el){ el = document.createElement('div'); el.id='pgSummaryNotice'; el.className='hint'; el.style.margin='10px 0'; document.querySelector('#appView .topbar').after(el); }
+    el.textContent = message || ''; el.classList.toggle('hidden', !message);
+    if(retry){ const button=document.createElement('button'); button.type='button'; button.className='ghost'; button.textContent='Thử tải lại'; button.onclick=()=>refreshPGSummary_(); el.append(' ',button); }
+  }
+  function pendingPGSummary_(){
+    document.getElementById('ccSummary').textContent='Đang tải chấm công...';
+    ['todayChamCong','todayBanHang','todayTonKho'].forEach(id=>{ document.getElementById(id).innerHTML='<div class="empty">Đang tải dữ liệu hôm nay...</div>'; });
+    const target=document.getElementById('targetCard'); if(target) target.innerHTML='<div class="hint">Đang tải chỉ tiêu...</div>';
+  }
+  function refreshPGSummary_(){
+    if(!token) return;
+    const session=token, serial=++pgSummarySerial;
+    pgSummaryNotice_('Đang cập nhật lịch sử và thống kê...',false);
+    google.script.run.withSuccessHandler(res=>{
+      if(session!==token || serial!==pgSummarySerial) return;
+      currentTarget=res.data.target; renderTarget(currentTarget); renderToday(res.data.today); pgSummaryNotice_('',false);
+    }).withFailureHandler(()=>{
+      if(session!==token || serial!==pgSummarySerial) return;
+      pgSummaryNotice_('Chưa tải được lịch sử. Bạn vẫn có thể tiếp tục nhập dữ liệu.',true);
+    }).getPGSummary(session);
+  }
+  function applyPGWriteResult_(res){
+    // Only a completed write returns a success response. Refresh failure cannot undo it.
+    if(res.deferred){ refreshPGSummary_(); return; }
+    ++pgSummarySerial; pgSummaryNotice_('',false);
+    if(res.data && Object.prototype.hasOwnProperty.call(res.data,'target')){ currentTarget=res.data.target; renderTarget(currentTarget); }
+    if(res.data) renderToday(res.data.today || res.data);
+  }
   window.addEventListener('load', () => {
     if (blockIfZaloBrowser()) return;
 
@@ -1021,7 +1054,7 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
         setLoading(false); bootApp(res);
       }).withFailureHandler(err => {
         setLoading(false); logout(false); showMsg(err.message || err, true);
-      }).getInitData(token, true);
+      }).getInitData(token, 'deferred');
     }
   });
 
@@ -1034,7 +1067,7 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
       token = res.token;
       localStorage.setItem('DMG_TOKEN', token);
       bootApp(res);
-    }).withFailureHandler(err => { setLoading(false); showMsg(err.message || err, true); }).login(u,p,true);
+    }).withFailureHandler(err => { setLoading(false); showMsg(err.message || err, true); }).login(u,p,'deferred');
   }
 
   function bootApp(res){
@@ -1117,11 +1150,14 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
 
     currentTarget = res.data && res.data.target ? res.data.target : null;
     renderTarget(currentTarget);
-    renderToday(res.data.today);
+    if(res.data.todayPending) pendingPGSummary_(); else renderToday(res.data.today);
     showMainSection('chamcong');
+    if(res.data.todayPending) refreshPGSummary_();
+    if(!fullDataReady) loadFullDataThen_(null);
   }
 
   function logout(show=true){
+    ++pgSummarySerial; ++pgCatalogSerial; pgCatalogNext=null; fullDataReady=false; fullDataLoading=false;
     token=''; currentUser=null; localStorage.removeItem('DMG_TOKEN');
     document.getElementById('appView').classList.add('hidden');
     document.getElementById('loginView').classList.remove('hidden');
@@ -1606,33 +1642,25 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
   }
 
   function loadFullDataThen_(next){
+    if(typeof next === 'function'){ pgCatalogNext=next; setLoading(true); }
     if(fullDataLoading) return;
-    fullDataLoading = true;
-    const session = token;
-    setLoading(true);
-    google.script.run.withSuccessHandler(res => {
-      if(session !== token) return;
-      fullDataLoading = false;
-      setLoading(false);
-      const data = res.data;
-      products = data.products || [];
-      priceRules = data.priceRules || [];
-      stores = data.stores || [];
-      currentTarget = data.target;
-      fillProductSelect('bhProduct');
-      fillProductSelect('tkProduct');
-      renderTarget(currentTarget);
-      renderToday(data.today);
-      fullDataReady = true;
-      next();
-    }).withFailureHandler(err => {
-      if(session !== token) return;
-      fullDataLoading = false;
-      setLoading(false);
-      showMsg(err.message || err, true);
-    }).getInitData(session);
+    fullDataLoading=true;
+    const session=token, serial=++pgCatalogSerial;
+    google.script.run.withSuccessHandler(res=>{
+      if(session!==token || serial!==pgCatalogSerial) return;
+      fullDataLoading=false;
+      const data=res.data;
+      products=data.products || []; priceRules=data.priceRules || []; stores=data.stores || [];
+      fillProductSelect('bhProduct'); fillProductSelect('tkProduct'); fullDataReady=true;
+      const proceed=pgCatalogNext; pgCatalogNext=null;
+      if(proceed){ setLoading(false); proceed(); }
+    }).withFailureHandler(err=>{
+      if(session!==token || serial!==pgCatalogSerial) return;
+      fullDataLoading=false;
+      const waiting=!!pgCatalogNext; pgCatalogNext=null;
+      if(waiting){ setLoading(false); showMsg(err.message || err,true); }
+    }).getPGCatalog(session);
   }
-
   function openChamCong(){
     fillStoreSelects();
     document.getElementById('ccShift').value='';
@@ -1931,6 +1959,7 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
       );
 
       const successHandler = res => {
+        ++pgSummarySerial; pgSummaryNotice_('',false);
         if(res.data && Array.isArray(res.data.products) && !res.data.light){
           products = res.data.products;
           priceRules = res.data.priceRules || [];
@@ -2057,46 +2086,41 @@ let token = localStorage.getItem('DMG_TOKEN') || '';
   }
 
   async function submitBanHang(){
-    const storeValue = val('bhStore');
-    if(!storeValue) return showMsg('Vui lòng chọn cửa hàng.', true);
-    if(!banHangItems.length) return showMsg('Vui lòng thêm sản phẩm bán hàng.', true);
-
-    const missingImage = banHangItems.some(x => !x.image || !x.image.dataUrl);
-    if(missingImage) return showMsg('Có sản phẩm chưa có ảnh bán hàng.', true);
-
-    lockButton('btnSubmitBH', true);
-    setLoading(true);
-    google.script.run
-      .withSuccessHandler(res=>{
-        setLoading(false);
-        lockButton('btnSubmitBH', false);
-        banHangItems = [];
-        renderItemList('banhang');
-        showMainSection('banhang');
-        showMsg(res.message);
-        if(res.data && res.data.target){ renderTarget(res.data.target); }
-        renderToday(res.data && res.data.today ? res.data.today : res.data);
-      })
-      .withFailureHandler(err=>{
-        setLoading(false);
-        lockButton('btnSubmitBH', false);
-        showMsg(err.message || err, true);
-      })
-      .submitBanHang(token,{storeValue,items:banHangItems});
+    const storeValue=val('bhStore');
+    if(!storeValue) return showMsg('Vui lòng chọn cửa hàng.',true);
+    if(!banHangItems.length) return showMsg('Vui lòng thêm sản phẩm bán hàng.',true);
+    if(banHangItems.some(item=>!item.image || !item.image.dataUrl)) return showMsg('Có sản phẩm chưa có ảnh bán hàng.',true);
+    const session=token;
+    lockButton('btnSubmitBH',true); setLoading(true);
+    google.script.run.withSuccessHandler(res=>{
+      if(session!==token) return;
+      setLoading(false); lockButton('btnSubmitBH',false);
+      banHangItems=[]; renderItemList('banhang'); showMainSection('banhang'); showMsg(res.message);
+      applyPGWriteResult_(res);
+    }).withFailureHandler(err=>{
+      if(session!==token) return;
+      setLoading(false); lockButton('btnSubmitBH',false); showMsg(err.message || err,true);
+    }).submitBanHang(session,{storeValue,items:banHangItems,fastResponse:true});
   }
-
   function submitTonKho(){
-    const storeValue = val('tkStore');
-    if(!storeValue) return showMsg('Vui lòng chọn cửa hàng.', true);
-    if(!tonKhoItems.length) return showMsg('Vui lòng thêm sản phẩm tồn kho.', true);
-    lockButton('btnSubmitTK', true); setLoading(true);
-    const request = google.script.run.withSuccessHandler(res=>{ setLoading(false); lockButton('btnSubmitTK', false); tonKhoItems=[]; renderItemList('tonkho'); showMainSection('tonkho'); showMsg(res.message); if(res.data && res.data.target){ renderTarget(res.data.target); } renderToday(res.data && res.data.today ? res.data.today : res.data); })
-      .withFailureHandler(err=>{ setLoading(false); lockButton('btnSubmitTK', false); showMsg(err.message || err, true); })
-      ;
-    if(currentUser && currentUser.userType === 'manager') request.submitTonKhoQuanLy(token,{storeValue,items:tonKhoItems});
-    else request.submitTonKho(token,{storeValue,items:tonKhoItems});
+    const storeValue=val('tkStore');
+    if(!storeValue) return showMsg('Vui lòng chọn cửa hàng.',true);
+    if(!tonKhoItems.length) return showMsg('Vui lòng thêm sản phẩm tồn kho.',true);
+    const session=token;
+    lockButton('btnSubmitTK',true); setLoading(true);
+    const request=google.script.run.withSuccessHandler(res=>{
+      if(session!==token) return;
+      setLoading(false); lockButton('btnSubmitTK',false);
+      tonKhoItems=[]; renderItemList('tonkho'); showMainSection('tonkho'); showMsg(res.message);
+      applyPGWriteResult_(res);
+    }).withFailureHandler(err=>{
+      if(session!==token) return;
+      setLoading(false); lockButton('btnSubmitTK',false); showMsg(err.message || err,true);
+    });
+    const payload={storeValue,items:tonKhoItems,fastResponse:true};
+    if(currentUser && currentUser.userType==='manager') request.submitTonKhoQuanLy(session,payload);
+    else request.submitTonKho(session,payload);
   }
-
   function getPosition(){
     return new Promise((resolve,reject)=>{
       if(!navigator.geolocation) return reject(new Error('Trình duyệt không hỗ trợ GPS.'));
